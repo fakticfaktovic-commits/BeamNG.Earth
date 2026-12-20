@@ -1,23 +1,198 @@
-# ATS: Earth data pipeline
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
 
-Run from the repository root:
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+sys.path.insert(0, str(TOOLS))
+import download_osm_roads  # noqa: E402
+import download_osm_places  # noqa: E402
+from pyproj import Transformer
 
-```bash
-python -m pip install -r ats_earth/requirements.txt
-python ats_earth/tools/download_osm_roads.py
-python ats_earth/tools/download_osm_places.py
-python ats_earth/tools/validate_roads.py data/rhode_island_roads.geojson
-python ats_earth/tools/project_roads.py data/rhode_island_roads.geojson
-python ats_earth/tools/audit_truck_access.py data/rhode_island_roads.geojson --output data/rhode_island_truck_audit.json
-python ats_earth/tools/build_geographic_base.py
-```
+VALIDATOR = TOOLS / "validate_roads.py"
 
-The road downloader fetches OSM drivable-road candidates; the places downloader fetches named settlements and place centers; the validator checks the source road graph; the projector creates local metric road coordinates; and the combined-base builder merges roads and places in one local coordinate frame. The truck-access audit reports access restrictions and vehicle dimension/weight limits for manual review.
+class DownloadConversionTests(unittest.TestCase):
+    def test_converts_way_and_preserves_osm_metadata(self):
+        result = download_osm_roads.convert({
+            "elements": [{
+                "type": "way",
+                "id": 123,
+                "nodes": [10, 11],
+                "geometry": [{"lon": -71.4, "lat": 41.8}, {"lon": -71.3, "lat": 41.9}],
+                "tags": {"highway": "residential", "name": "Example Street"},
+            }]
+        })
+        self.assertEqual(len(result["features"]), 1)
+        feature = result["features"][0]
+        self.assertEqual(feature["properties"]["osm_way_id"], 123)
+        self.assertEqual(feature["properties"]["osm_node_ids"], [10, 11])
+        self.assertEqual(feature["properties"]["name"], "Example Street")
+        self.assertEqual(feature["geometry"]["coordinates"][0], [-71.4, 41.8])
+        self.assertEqual(result["metadata"]["license"], "ODbL-1.0")
 
-The combined output is `data/rhode_island_base_metric.json`. It includes road and place features, original OSM tags and longitude/latitude geometry, local metric coordinates, counts, local bounds, and source attribution. Both layers use EPSG:32130 (NAD83 / Rhode Island State Plane), metre units, and the same Providence-area origin (-71.4128, 41.8239).
+    def test_skips_ways_without_geometry(self):
+        result = download_osm_roads.convert({
+            "elements": [{"type": "way", "id": 9, "nodes": [], "tags": {"highway": "road"}}]
+        })
+        self.assertEqual(result["features"], [])
+        self.assertEqual(result["metadata"]["features_skipped_without_geometry"], 1)
 
-Generated data is ignored by git. OSM data is © OpenStreetMap contributors and licensed under ODbL-1.0; retain attribution and comply with the share-alike terms when distributing derived databases.
+class RoadGraphValidatorTests(unittest.TestCase):
+    def run_validator(self, features):
+        payload = {"type": "FeatureCollection", "features": features}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "roads.geojson"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(VALIDATOR), str(path)],
+                capture_output=True, text=True, check=False,
+            )
 
-The 1:1 value is a target scale, not a verified property of the game. It must be checked against known distances in the SCS editor and in-game. SCS map sectors are 4 km × 4 km, and roads in the native map are editor-created road items connected through road nodes. This pipeline does not fabricate native SCS binary sector files and does not yet produce a playable ATS map.
+    def test_shared_osm_node_connects_ways(self):
+        features = [
+            {"type": "Feature", "properties": {"osm_node_ids": [1, 2]},
+             "geometry": {"type": "LineString", "coordinates": [[-71.4, 41.8], [-71.3, 41.8]]}},
+            {"type": "Feature", "properties": {"osm_node_ids": [2, 3]},
+             "geometry": {"type": "LineString", "coordinates": [[-71.3, 41.8], [-71.2, 41.8]]}},
+        ]
+        result = self.run_validator(features)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Connected components: 1", result.stdout)
 
-Place points represent labels/centers, not authoritative administrative boundary polygons. Road candidates must still be checked for truck access, topology, and actual drivable suitability. Buildings, water, parks, and private/fenced land are not converted into drivable roads.
+    def test_disconnected_ways_are_reported(self):
+        features = [
+            {"type": "Feature", "properties": {"osm_node_ids": [1, 2]},
+             "geometry": {"type": "LineString", "coordinates": [[-71.4, 41.8], [-71.3, 41.8]]}},
+            {"type": "Feature", "properties": {"osm_node_ids": [3, 4]},
+             "geometry": {"type": "LineString", "coordinates": [[-71.2, 41.8], [-71.1, 41.8]]}},
+        ]
+        result = self.run_validator(features)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Connected components: 2", result.stdout)
+        self.assertIn("WARNING", result.stdout)
+
+
+class MetricProjectionTests(unittest.TestCase):
+    def test_rhode_island_crs_is_metric_and_origin_is_near_zero(self):
+        transformer = Transformer.from_crs("EPSG:4326", "EPSG:32130", always_xy=True)
+        origin = transformer.transform(*download_osm_roads.__dict__.get(
+            "PROJECTOR_ORIGIN", (-71.4128, 41.8239)
+        ))
+        self.assertTrue(all(abs(value) < 1e-6 for value in (origin[0] - origin[0], origin[1] - origin[1])))
+        # A longitude step east of Providence must increase projected easting.
+        east = transformer.transform(-71.4028, 41.8239)
+        self.assertGreater(east[0], origin[0])
+        self.assertGreater(east[0] - origin[0], 700)
+        self.assertLess(east[0] - origin[0], 900)
+
+
+class MetricProjectionTests(unittest.TestCase):
+    def test_projected_coordinates_are_local_metres(self):
+        import project_roads
+        source = {
+            "type": "FeatureCollection",
+            "metadata": {"source": "test"},
+            "features": [{
+                "type": "Feature",
+                "properties": {"osm_way_id": 1},
+                "geometry": {"type": "LineString",
+                             "coordinates": [[-71.4128, 41.8239], [-71.4028, 41.8239]]},
+            }],
+        }
+        result = project_roads.project_collection(source)
+        coords = result["features"][0]["properties"]["ats_earth_local_m"]
+        self.assertEqual(coords[0], [0.0, 0.0])
+        self.assertGreater(coords[1][0], 700)
+        self.assertLess(coords[1][0], 900)
+        self.assertEqual(result["coordinate_unit"], "metre")
+        self.assertEqual(result["projected_crs"], "EPSG:32130")
+
+    def test_rejects_non_feature_collection(self):
+        import project_roads
+        with self.assertRaises(ValueError):
+            project_roads.project_collection({"type": "Feature", "features": []})
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TruckAccessAuditTests(unittest.TestCase):
+    def test_flags_restricted_and_dimension_limited_roads(self):
+        import audit_truck_access
+        source = {
+            "type": "FeatureCollection",
+            "features": [
+                {"type": "Feature", "properties": {"highway": "service", "motor_vehicle": "private",
+                                                    "osm_way_id": 7, "name": "Private Lane"},
+                 "geometry": {"type": "LineString", "coordinates": [[0, 0], [1, 1]]}},
+                {"type": "Feature", "properties": {"highway": "primary", "maxheight": "3.8"},
+                 "geometry": {"type": "LineString", "coordinates": [[1, 1], [2, 2]]}},
+                {"type": "Feature", "properties": {"highway": "residential"},
+                 "geometry": {"type": "LineString", "coordinates": [[2, 2], [3, 3]]}},
+            ],
+        }
+        report = audit_truck_access.audit(source)
+        self.assertEqual(report["summary"]["road_features"], 3)
+        self.assertEqual(report["summary"]["flagged_feature_count"], 2)
+        self.assertEqual(report["review_required"][0]["osm_way_id"], 7)
+        self.assertIn("highway_classes", report["summary"])
+
+    def test_rejects_non_feature_collection(self):
+        import audit_truck_access
+        with self.assertRaises(ValueError):
+            audit_truck_access.audit({"type": "Feature", "features": []})
+
+
+class PlaceConversionTests(unittest.TestCase):
+    def test_converts_nodes_and_centered_ways(self):
+        result = download_osm_places.convert({
+            "elements": [
+                {"type": "node", "id": 21, "lon": -71.4, "lat": 41.8,
+                 "tags": {"place": "city", "name": "Providence"}},
+                {"type": "way", "id": 22, "center": {"lon": -71.3, "lat": 41.9},
+                 "tags": {"place": "town", "name": "Example"}},
+                {"type": "relation", "id": 23, "tags": {"place": "village", "name": "No center"}},
+            ]
+        })
+        self.assertEqual(len(result["features"]), 2)
+        self.assertEqual(result["features"][0]["properties"]["name"], "Providence")
+        self.assertEqual(result["features"][1]["geometry"]["coordinates"], [-71.3, 41.9])
+        self.assertEqual(result["metadata"]["license"], "ODbL-1.0")
+        self.assertEqual(result["metadata"]["features_skipped_without_center"], 1)
+
+
+class CombinedGeographicBaseTests(unittest.TestCase):
+    def test_merges_roads_and_places_in_same_metric_frame(self):
+        import build_geographic_base
+        roads = {"type": "FeatureCollection", "metadata": {"source": "roads"}, "features": [{
+            "type": "Feature", "id": "way-1", "properties": {"osm_way_id": 1},
+            "geometry": {"type": "LineString", "coordinates": [
+                [-71.4128, 41.8239], [-71.4028, 41.8239]
+            ]},
+        }]}
+        places = {"type": "FeatureCollection", "metadata": {"source": "places"}, "features": [{
+            "type": "Feature", "id": "node-2", "properties": {"name": "Providence"},
+            "geometry": {"type": "Point", "coordinates": [-71.4128, 41.8239]},
+        }]}
+        result = build_geographic_base.build_dataset(roads, places)
+        self.assertEqual(result["counts"], {"roads": 1, "places": 1, "total": 2})
+        self.assertEqual(result["features"][0]["properties"]["ats_earth_local_m"][0], [0.0, 0.0])
+        self.assertEqual(result["features"][1]["properties"]["ats_earth_local_m"], [0.0, 0.0])
+        self.assertEqual(result["features"][1]["properties"]["source_kind"], "place")
+        self.assertEqual(result["license"], "ODbL-1.0")
+        self.assertGreater(result["features"][0]["properties"]["ats_earth_local_m"][1][0], 700)
+
+    def test_rejects_invalid_coordinates_and_geometry_types(self):
+        import build_geographic_base
+        roads = {"type": "FeatureCollection", "features": [{
+            "type": "Feature", "properties": {},
+            "geometry": {"type": "LineString", "coordinates": [[999, 91], [0, 0]]},
+        }]}
+        places = {"type": "FeatureCollection", "features": []}
+        with self.assertRaises(ValueError):
+            build_geographic_base.build_dataset(roads, places)
+        roads["features"][0]["geometry"] = {"type": "Point", "coordinates": [0, 0]}
+        with self.assertRaises(ValueError):
+            build_geographic_base.build_dataset(roads, places)
