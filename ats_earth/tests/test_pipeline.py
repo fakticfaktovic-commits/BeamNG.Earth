@@ -428,3 +428,45 @@ class EditorHandoffElevationMergeTests(unittest.TestCase):
         bad=dict(self.elevation)
         bad["profiles"]=[dict(self.elevation["profiles"][0],source_feature_index=9)]
         with self.assertRaises(ValueError): build_editor_handoff.build_manifest(self.dataset,bad)
+
+
+class TerrainSectorCoverageTests(unittest.TestCase):
+    def test_builds_sector_coverage_and_elevation_range(self):
+        import sys, types
+        from unittest.mock import patch
+        import build_terrain_sector_index
+        class Sample:
+            def __init__(self,z,masked=False): self.z=z; self.mask=[masked]
+            def __len__(self): return 1
+            def __getitem__(self,index): return self.z
+        class FakeDem:
+            crs="EPSG:32130"; bounds=types.SimpleNamespace(left=0,bottom=0,right=10,top=10)
+            width=10; height=10; nodata=-9999
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def sample(self,coords,masked=True):
+                for i,_ in enumerate(coords): yield Sample(10+i,masked=(i==3))
+        fake=types.SimpleNamespace(open=lambda path:FakeDem())
+        previous=sys.modules.get("rasterio"); sys.modules["rasterio"]=fake
+        try:
+            with patch.object(build_terrain_sector_index.Transformer,"from_crs",
+                              return_value=types.SimpleNamespace(transform=lambda x,y:(x,y))):
+                result=build_terrain_sector_index.build_terrain_index({
+                    "type":"ATS_EARTH_SECTOR_PLANNING_INDEX","sector_size_m":10,
+                    "projected_crs":"EPSG:32130","sectors":[{"sector_id":"0_0","column":0,"row":0,
+                    "bounds_local_m":{"min_x":0,"min_y":0,"max_x":10,"max_y":10},
+                    "counts":{"roads":2}}]}, "dem.tif",5)
+        finally:
+            if previous is None: sys.modules.pop("rasterio",None)
+            else: sys.modules["rasterio"]=previous
+        self.assertEqual(result["summary"]["partially_covered_sectors"],1)
+        self.assertEqual(result["sectors"][0]["valid_samples"],3)
+        self.assertAlmostEqual(result["sectors"][0]["coverage_fraction"],0.75)
+        self.assertEqual(result["sectors"][0]["ground_elevation_min_m"],10.0)
+
+    def test_rejects_bad_spacing(self):
+        import build_terrain_sector_index
+        with self.assertRaises(ValueError):
+            build_terrain_sector_index.build_terrain_index({
+                "type":"ATS_EARTH_SECTOR_PLANNING_INDEX","sector_size_m":10,"sectors":[]},
+                "dem.tif",0)
