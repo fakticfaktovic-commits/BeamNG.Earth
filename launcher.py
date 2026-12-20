@@ -3223,6 +3223,15 @@ def beammp_wait_seconds(value):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--check-mod-bundle":
+        import install as installer
+        required = (installer.MOD_SRC, os.path.join(ROOT, "mod", "texture_sources"))
+        missing = [path for path in required if not os.path.isdir(path)]
+        if missing:
+            print("FAILED: bundled mod assets missing: " + "; ".join(missing), flush=True)
+            sys.exit(1)
+        print("ok: bundled mod and texture sources are present", flush=True)
+        return
     # Windows normal launch opens the region-selection desktop UI. The UI passes --no-desktop
     # when it hands control back to this existing launcher.
     if IS_WIN and len(sys.argv) == 1:
