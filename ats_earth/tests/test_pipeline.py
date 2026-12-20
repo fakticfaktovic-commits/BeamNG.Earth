@@ -470,3 +470,25 @@ class TerrainSectorCoverageTests(unittest.TestCase):
             build_terrain_sector_index.build_terrain_index({
                 "type":"ATS_EARTH_SECTOR_PLANNING_INDEX","sector_size_m":10,"sectors":[]},
                 "dem.tif",0)
+
+
+class TerrainTileExportSpecTests(unittest.TestCase):
+    def test_builds_exact_aligned_tile_spec(self):
+        import export_terrain_tiles
+        spec=export_terrain_tiles.tile_spec({"sector_id":"-1_2",
+            "bounds_local_m":{"min_x":-4000,"min_y":8000,"max_x":0,"max_y":12000}},5)
+        self.assertEqual(spec["width"],800)
+        self.assertEqual(spec["height"],800)
+        self.assertEqual(spec["transform"],[5,0,-4000,0,-5,12000])
+
+    def test_rejects_resolution_that_does_not_divide_sector(self):
+        import export_terrain_tiles
+        with self.assertRaises(ValueError):
+            export_terrain_tiles.tile_spec({"bounds_local_m":{
+                "min_x":0,"min_y":0,"max_x":4000,"max_y":4000}},3)
+
+    def test_rejects_invalid_bounds(self):
+        import export_terrain_tiles
+        with self.assertRaises(ValueError):
+            export_terrain_tiles.tile_spec({"bounds_local_m":{
+                "min_x":10,"min_y":0,"max_x":0,"max_y":4000}},5)
