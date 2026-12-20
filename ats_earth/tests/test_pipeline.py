@@ -252,3 +252,34 @@ class EditorHandoffManifestTests(unittest.TestCase):
                 "type": "ATS_EARTH_RHODE_ISLAND_BASE",
                 "features": [{"properties": {"source_kind": "road"}}],
             })
+
+
+class RoadProfileWorkOrderTests(unittest.TestCase):
+    def test_uses_only_tagged_dimensions_and_flags_manual_work(self):
+        import build_road_profile_plan
+        dataset = {"type": "ATS_EARTH_RHODE_ISLAND_BASE", "projected_crs": "EPSG:32130",
+                   "features": [
+                       {"properties": {"source_kind": "road", "osm_way_id": 41,
+                                       "highway": "primary", "lanes": "4", "width": "18 m",
+                                       "bridge": "yes"}},
+                       {"properties": {"source_kind": "road", "highway": "residential"}},
+                       {"properties": {"source_kind": "place", "name": "Providence"}},
+                   ]}
+        result = build_road_profile_plan.build_profile_plan(dataset)
+        self.assertEqual(result["summary"]["road_count"], 2)
+        first, second = result["work_orders"]
+        self.assertEqual(first["editor_profile_group"], "major_arterial")
+        self.assertEqual(first["lanes_tagged"], 4)
+        self.assertEqual(first["width_m_tagged"], 18.0)
+        self.assertTrue(any("bridge" in item for item in first["review_required"]))
+        self.assertIsNone(second["width_m_tagged"])
+        self.assertTrue(any("width" in item for item in second["review_required"]))
+
+    def test_unknown_highway_is_not_given_an_invented_template(self):
+        import build_road_profile_plan
+        result = build_road_profile_plan.build_profile_plan({
+            "type": "ATS_EARTH_RHODE_ISLAND_BASE",
+            "features": [{"properties": {"source_kind": "road", "highway": "mystery"}}],
+        })
+        self.assertEqual(result["work_orders"][0]["editor_profile_group"],
+                         "manual_classification_required")
