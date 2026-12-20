@@ -1,15 +1,17 @@
-name: Camera core tests
+name: Camera core and SPF plugin
 
 on:
   push:
     paths:
       - "ats-realistic-driver-camera/**"
+      - ".github/workflows/ats-camera-core.yml"
   pull_request:
     paths:
       - "ats-realistic-driver-camera/**"
+      - ".github/workflows/ats-camera-core.yml"
 
 jobs:
-  test:
+  build:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -18,7 +20,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure
         run: cmake -S ats-realistic-driver-camera -B build -DREALIFE_BUILD_TESTS=ON
-      - name: Build
+      - name: Build core, tests, and SPF plugin
         run: cmake --build build --config Release
-      - name: Test
+      - name: Test motion core
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Upload Windows plugin DLL
+        if: matrix.os == 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATSRealisticDriverCamera-windows-x64
+          path: build/Release/ATSRealisticDriverCamera.dll
+          if-no-files-found: error
+      - name: Upload Linux plugin
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATSRealisticDriverCamera-linux-x64
+          path: build/libATSRealisticDriverCamera.so
+          if-no-files-found: error
