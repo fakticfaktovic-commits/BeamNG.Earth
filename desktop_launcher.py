@@ -6,6 +6,7 @@ The existing launcher remains responsible for game discovery, server lifecycle a
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 import subprocess
@@ -49,6 +50,7 @@ class RegionLauncher:
         self.drag_start = None
         self.selection = None
         self.status = tk.StringVar(value="Drag on the map to select an area.")
+        self.region = None
         self.bounds = tk.StringVar(value="No region selected")
         self._images = []
         self._build()
@@ -142,8 +144,9 @@ class RegionLauncher:
         b = geo_pixel(*self._screen_to_world(max(x1,x2), min(y1,y2)), self.zoom)
         south, west = min(a[0], b[0]), min(a[1], b[1])
         north, east = max(a[0], b[0]), max(a[1], b[1])
+        self.region = {"south": south, "west": west, "north": north, "east": east}
         self.bounds.set(f"Selected: {south:.5f}, {west:.5f}  to  {north:.5f}, {east:.5f}")
-        self.status.set("Region selected. Press Play to start BeamNG.Earth.")
+        self.status.set("Region saved for this launcher session. Press Play to start BeamNG.Earth.")
 
     def _paint_selection(self):
         self.canvas.delete("selection")
@@ -153,6 +156,7 @@ class RegionLauncher:
 
     def _clear(self):
         self.selection = None
+        self.region = None
         self.drag_start = None
         self.canvas.delete("selection")
         self.bounds.set("No region selected")
@@ -172,6 +176,11 @@ class RegionLauncher:
 
     def _play(self):
         try:
+            if self.region:
+                region_file = os.path.join(os.path.expanduser("~"), ".cache", "beamng-earth", "desktop-region.json")
+                os.makedirs(os.path.dirname(region_file), exist_ok=True)
+                with open(region_file, "w", encoding="utf-8") as f:
+                    json.dump(self.region, f, ensure_ascii=False, indent=2)
             subprocess.Popen([sys.executable, os.path.join(ROOT, "launcher.py"), "--no-desktop"], cwd=ROOT)
         except OSError as exc:
             messagebox.showerror("Could not start BeamNG.Earth", str(exc))
