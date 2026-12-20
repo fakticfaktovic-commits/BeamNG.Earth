@@ -369,3 +369,24 @@ class RoadElevationProfileTests(unittest.TestCase):
         self.assertEqual(result["summary"]["valid_samples"], 2)
         self.assertEqual(result["summary"]["missing_samples"], 1)
         self.assertIsNone(result["profiles"][0]["vertices_local_m"][1][2])
+
+
+class USGSDemDownloaderTests(unittest.TestCase):
+    def test_sanitizes_product_names(self):
+        import download_usgs_dem
+        self.assertEqual(download_usgs_dem.safe_name({"title": "RI DEM tile / 001"}),
+                         "RI_DEM_tile_001")
+
+    def test_queries_paged_products(self):
+        import json
+        from unittest.mock import patch
+        import download_usgs_dem
+        class Response:
+            def __init__(self, payload): self.payload = payload
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return json.dumps(self.payload).encode()
+        responses = [Response({"total": 2, "items": [{"title": "a"}, {"title": "b"}]})]
+        with patch.object(download_usgs_dem.urllib.request, "urlopen", side_effect=responses):
+            result = download_usgs_dem.query_products(page_size=100)
+        self.assertEqual([x["title"] for x in result], ["a", "b"])
