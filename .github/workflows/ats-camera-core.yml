@@ -1,0 +1,24 @@
+name: Camera core tests
+
+on:
+  push:
+    paths:
+      - "ats-realistic-driver-camera/**"
+  pull_request:
+    paths:
+      - "ats-realistic-driver-camera/**"
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S ats-realistic-driver-camera -B build -DREALIFE_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
