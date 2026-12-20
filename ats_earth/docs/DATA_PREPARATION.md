@@ -53,3 +53,14 @@ python ats_earth/tools/audit_road_topology.py
 ```
 
 The report is written to `data/rhode_island_topology_audit.json`. It counts shared endpoint junctions and dangling endpoints, then checks planar intersections between road segments using a spatial grid. Same-grade un-noded crossings are highlighted for topology repair; crossings with differing OSM layer/bridge/tunnel tags are separated into a review category. These are candidates for editor inspection, not automatically connected junctions: grade tags may be incomplete, and a 2D crossing alone does not establish road connectivity.
+
+
+## DEM-based road elevation profiles
+
+The elevation sampler uses a locally supplied, georeferenced DEM GeoTIFF. Install the optional raster dependency (now included in the pipeline requirements), obtain a DEM whose licence permits your intended mod distribution, and verify its horizontal and vertical datums:
+
+```bash
+python ats_earth/tools/sample_road_elevations.py data/rhode_island_base_metric.json data/rhode_island_dem.tif --spacing 25
+```
+
+This writes `data/rhode_island_road_elevation.json` with 3D centreline samples in the same local metric coordinate frame. The sampler transforms coordinates into the DEM CRS and retains missing/nodata samples explicitly. The values are ground elevations, not bridge deck or tunnel floor heights; those structures need separate modelling. The DEM is not downloaded automatically, so no elevation coverage is claimed until a real DEM file is supplied.
