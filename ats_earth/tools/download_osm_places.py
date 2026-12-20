@@ -99,7 +99,7 @@ def main() -> int:
             time.sleep(5 * (attempt + 1))
     result = convert(payload)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {len(result['features'])} place features to {args.output}")
     print("Source: OpenStreetMap contributors; data is ODbL-licensed.")
     return 0
