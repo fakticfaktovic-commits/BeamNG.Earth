@@ -1,0 +1,7 @@
+# Generated geographic extracts; keep attribution/licence metadata when distributing.
+data/*.geojson
+data/*.osm
+data/*.osm.pbf
+data/*.pbf
+__pycache__/
+*.py[cod]
