@@ -161,3 +161,38 @@ class PlaceConversionTests(unittest.TestCase):
         self.assertEqual(result["features"][1]["geometry"]["coordinates"], [-71.3, 41.9])
         self.assertEqual(result["metadata"]["license"], "ODbL-1.0")
         self.assertEqual(result["metadata"]["features_skipped_without_center"], 1)
+
+
+class CombinedGeographicBaseTests(unittest.TestCase):
+    def test_merges_roads_and_places_in_same_metric_frame(self):
+        import build_geographic_base
+        roads = {"type": "FeatureCollection", "metadata": {"source": "roads"}, "features": [{
+            "type": "Feature", "id": "way-1", "properties": {"osm_way_id": 1},
+            "geometry": {"type": "LineString", "coordinates": [
+                [-71.4128, 41.8239], [-71.4028, 41.8239]
+            ]},
+        }]}
+        places = {"type": "FeatureCollection", "metadata": {"source": "places"}, "features": [{
+            "type": "Feature", "id": "node-2", "properties": {"name": "Providence"},
+            "geometry": {"type": "Point", "coordinates": [-71.4128, 41.8239]},
+        }]}
+        result = build_geographic_base.build_dataset(roads, places)
+        self.assertEqual(result["counts"], {"roads": 1, "places": 1, "total": 2})
+        self.assertEqual(result["features"][0]["properties"]["ats_earth_local_m"][0], [0.0, 0.0])
+        self.assertEqual(result["features"][1]["properties"]["ats_earth_local_m"], [0.0, 0.0])
+        self.assertEqual(result["features"][1]["properties"]["source_kind"], "place")
+        self.assertEqual(result["license"], "ODbL-1.0")
+        self.assertGreater(result["features"][0]["properties"]["ats_earth_local_m"][1][0], 700)
+
+    def test_rejects_invalid_coordinates_and_geometry_types(self):
+        import build_geographic_base
+        roads = {"type": "FeatureCollection", "features": [{
+            "type": "Feature", "properties": {},
+            "geometry": {"type": "LineString", "coordinates": [[999, 91], [0, 0]]},
+        }]}
+        places = {"type": "FeatureCollection", "features": []}
+        with self.assertRaises(ValueError):
+            build_geographic_base.build_dataset(roads, places)
+        roads["features"][0]["geometry"] = {"type": "Point", "coordinates": [0, 0]}
+        with self.assertRaises(ValueError):
+            build_geographic_base.build_dataset(roads, places)
