@@ -1,0 +1,62 @@
+# Desktop region launcher — project handoff
+
+Last updated: 2026-12-20
+
+## Goal
+A standalone Windows BeamNG.Earth executable opens a desktop map before starting the game. The user selects a rectangle, the app queues its geographic bounds for the existing persistent offline-area downloader, and Play starts the normal BeamNG.Earth launcher. This is an application feature, not a BeamNG mod-folder installation.
+
+## Repository and branch
+- Repository: https://github.com/fakticfaktovic-commits/BeamNG.Earth
+- Working branch: `feature/desktop-region-launcher`
+- Never commit this work to `main`.
+- Upstream base recorded at start: `TecnaGamer/BeamNG.Earth` dev commit `7c283f56bf4048818ab13f07634043c599e2b6ce`.
+
+## Current implementation recorded
+- `desktop_launcher.py`: Tkinter desktop map UI with OSM tiles, rectangle selection, coordinate display and Play.
+- `launcher.py`: on a normal Windows launch with no CLI args, opens the desktop UI; `--no-desktop` prevents reopening it when the GUI launches the app.
+- GUI Play starts the frozen executable with `--no-desktop`; source mode starts `launcher.py --no-desktop`.
+- GUI persists selected bounds as JSON at `%LOCALAPPDATA%\\BeamNG.Earth\\desktop-region.json`.
+- `server/earthd.py`: on server startup, reads that JSON and submits bounds to the existing `server.areas.add(south, west, north, east, "Desktop selected region", "data", False)` queue. On success it renames the handoff file to `.queued`; the existing Areas manager is intended to persist and resume the download.
+- Existing area manager in `server/areas.py` has area planning, limits, persistence and resume behavior. The max area is 2500 km²; minimum is 0.05 km².
+- The GUI has a server-only download mode using `--no-game`; confirm process lifecycle and resume behavior in an actual Windows run.
+
+## Existing commit(s) remembered
+- `78c41ce571e496efaec2f51a7caa482156359044`: auto-open desktop GUI on normal Windows launch; `--no-desktop`.
+- `9cd799be707fc2ea046665d81fa2d0d601e69e65`: GUI Play starts launcher with `--no-desktop`, status text.
+- `e64d7a1dce589d3d4e849f818b0973423af7d3a5`: persist selected bounds JSON (cache path was subsequently aligned to LOCALAPPDATA).
+- More commits may exist after these; inspect branch history/head before editing.
+
+## Packaging
+The project already has `tools/build_app.py`, which builds the one-file Windows EXE, and `.github/workflows/release.yml` contains the authoritative Windows build recipe:
+1. Python 3.12
+2. `python tools/build_native.py`
+3. `python tools/build_weathersynth.py`
+4. `python -m pip install pyinstaller==6.22.3 -r server/requirements.txt`
+5. `python tools/build_bootloader.py`
+6. Build weather grain and texture banks from `native/weathersynth` (see release workflow).
+7. `python tools/build_app.py --require-own-bootloader --require-weathersynth`
+8. Smoke-test `--server --help` and `--check-numpy`.
+The release workflow only triggers for main/dev pushes and is not the desired trigger for this feature branch. A separate branch-scoped build workflow is being added to produce a downloadable Actions artifact without publishing a release.
+
+## Important caveats / not yet verified
+- No new EXE has been built or tested end-to-end yet. The user's existing `BeamNG.Earth-1.11.4-beta.exe` is old and does not contain these changes.
+- The local business of the feature isn't validated until a Windows executable is built and launched.
+- Check that the selected-region folder is created before writing the JSON.
+- Check imports in `server/earthd.py` (`json`, `os`, logger) and verify `Areas.add` return contract at current branch head.
+- Check whether `--no-game` download mode is stopped cleanly; interruption should resume because the Areas manager persists state, but verify this.
+- Ensure PyInstaller includes `desktop_launcher.py` (the runtime import is conditional in launcher.py); the Windows smoke test should explicitly launch the EXE without args and verify the GUI opens.
+- Do not claim success based only on GitHub commits or a successful packaging job. Need real Windows GUI and downloader validation.
+
+## Next actions for the next chat
+1. Inspect latest branch head and recent commits.
+2. Read current `desktop_launcher.py`, `launcher.py`, `server/earthd.py`, and relevant `server/areas.py` methods. Validate path, imports, bounds order, add() result and persistence.
+3. Inspect the new workflow run on branch `feature/desktop-region-launcher`; fix build errors and rerun via a new commit if needed.
+4. Download the Windows artifact through GitHub Actions when the run succeeds; verify file size/hash and report the exact artifact link.
+5. Test launch path, map selection, region queue, server-only download, restart/resume, and Play.
+6. Update this document on every meaningful implementation, build, test, or known-issue change. Keep the date and exact commit/run IDs current.
+7. Only then call the EXE ready. Keep all commits on this feature branch.
+
+## User workflow constraints
+- User launches a standalone EXE; do not ask them to install a BeamNG mod into a mods folder.
+- User prefers execution over progress chatter and does not want repeated confirmations/questions.
+- Do not ask the user to run Git commands or browse the repository unless absolutely unavoidable.
