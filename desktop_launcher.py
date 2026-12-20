@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import signal
 import subprocess
 import sys
 import tkinter as tk
@@ -51,6 +52,8 @@ class RegionLauncher:
         self.selection = None
         self.status = tk.StringVar(value="Drag on the map to select an area.")
         self.region = None
+        self.download_proc = None
+        self.region_file = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "BeamNG.Earth", "desktop-region.json")
         self.bounds = tk.StringVar(value="No region selected")
         self._images = []
         self._build()
@@ -78,6 +81,7 @@ class RegionLauncher:
         actions = ttk.Frame(bottom)
         actions.pack(fill="x")
         ttk.Button(actions, text="Clear selection", command=self._clear).pack(side="left")
+        ttk.Button(actions, text="Download region", command=self._download).pack(side="right", padx=(8, 0))
         ttk.Button(actions, text="Play", command=self._play).pack(side="right")
 
     def _draw_map(self):
@@ -174,18 +178,64 @@ class RegionLauncher:
     def _wheel(self, event):
         self._zoom_at(event.x, event.y, 1 if event.delta > 0 else -1)
 
+    def _save_region(self):
+        if not self.region:
+            return False
+        os.makedirs(os.path.dirname(self.region_file), exist_ok=True)
+        with open(self.region_file, "w", encoding="utf-8") as f:
+            json.dump(self.region, f, ensure_ascii=False, indent=2)
+        return True
+
+    def _launcher_command(self, *args):
+        if getattr(sys, "frozen", False):
+            return [sys.executable, *args]
+        return [sys.executable, os.path.join(ROOT, "launcher.py"), *args]
+
+    def _download(self):
+        if not self._save_region():
+            messagebox.showinfo("Select a region", "Drag a rectangle on the map first.")
+            return
+        if self.download_proc and self.download_proc.poll() is None:
+            self.status.set("Offline download server is already running.")
+            return
+        try:
+            flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+            self.download_proc = subprocess.Popen(
+                self._launcher_command("--no-desktop", "--no-game"), cwd=ROOT,
+                creationflags=flags, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            self.status.set("Offline download started. It will continue while this window stays open.")
+        except OSError as exc:
+            self.download_proc = None
+            messagebox.showerror("Could not start offline download", str(exc))
+
+    def _stop_download_server(self):
+        proc = self.download_proc
+        if not proc or proc.poll() is not None:
+            return
+        try:
+            if os.name == "nt":
+                proc.send_signal(signal.CTRL_BREAK_EVENT)
+            else:
+                proc.terminate()
+            proc.wait(timeout=12)
+        except Exception:
+            try:
+                proc.terminate()
+                proc.wait(timeout=5)
+            except Exception:
+                proc.kill()
+        self.download_proc = None
+
     def _play(self):
         try:
-            if self.region:
-                region_file = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "BeamNG.Earth", "desktop-region.json")
-                os.makedirs(os.path.dirname(region_file), exist_ok=True)
-                with open(region_file, "w", encoding="utf-8") as f:
-                    json.dump(self.region, f, ensure_ascii=False, indent=2)
-            # In a PyInstaller build, relaunch the same executable; in a source checkout,
-            # invoke launcher.py with the current Python interpreter.
-            command = ([sys.executable, "--no-desktop"] if getattr(sys, "frozen", False) else
-                       [sys.executable, os.path.join(ROOT, "launcher.py"), "--no-desktop"])
-            subprocess.Popen(command, cwd=ROOT)
+            # If Download region has not been used, pass the selection to the normal
+            # launcher; its server queues it on startup. If it has, the persistent
+            # Areas manager already owns the download and will resume after restart.
+            queued = self.region_file + ".queued"
+            if self.download_proc is None and not os.path.exists(queued):
+                self._save_region()
+            self._stop_download_server()
+            subprocess.Popen(self._launcher_command("--no-desktop"), cwd=ROOT)
             self.root.destroy()
         except OSError as exc:
             messagebox.showerror("Could not start BeamNG.Earth", str(exc))
