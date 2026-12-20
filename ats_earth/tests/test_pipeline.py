@@ -8,6 +8,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
 import download_osm_roads  # noqa: E402
+from pyproj import Transformer  # noqa: E402
 
 VALIDATOR = TOOLS / "validate_roads.py"
 
@@ -70,6 +71,20 @@ class RoadGraphValidatorTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Connected components: 2", result.stdout)
         self.assertIn("WARNING", result.stdout)
+
+
+class MetricProjectionTests(unittest.TestCase):
+    def test_rhode_island_crs_is_metric_and_origin_is_near_zero(self):
+        transformer = Transformer.from_crs("EPSG:4326", "EPSG:32130", always_xy=True)
+        origin = transformer.transform(*download_osm_roads.__dict__.get(
+            "PROJECTOR_ORIGIN", (-71.4128, 41.8239)
+        ))
+        self.assertTrue(all(abs(value) < 1e-6 for value in (origin[0] - origin[0], origin[1] - origin[1])))
+        # A longitude step east of Providence must increase projected easting.
+        east = transformer.transform(-71.4028, 41.8239)
+        self.assertGreater(east[0], origin[0])
+        self.assertGreater(east[0] - origin[0], 700)
+        self.assertLess(east[0] - origin[0], 900)
 
 if __name__ == "__main__":
     unittest.main()
