@@ -53,6 +53,7 @@ class RegionLauncher:
         self.status = tk.StringVar(value="Drag on the map to select an area.")
         self.region = None
         self.download_proc = None
+        self.download_started = False
         self.region_file = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "BeamNG.Earth", "desktop-region.json")
         self.bounds = tk.StringVar(value="No region selected")
         self._images = []
@@ -203,6 +204,7 @@ class RegionLauncher:
             self.download_proc = subprocess.Popen(
                 self._launcher_command("--no-desktop", "--no-game"), cwd=ROOT,
                 creationflags=flags, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            self.download_started = True
             self.status.set("Offline download queued. Wait for it to finish, then press Play; downloads resume after restart.")
         except OSError as exc:
             self.download_proc = None
@@ -231,8 +233,7 @@ class RegionLauncher:
             # If Download region has not been used, pass the selection to the normal
             # launcher; its server queues it on startup. If it has, the persistent
             # Areas manager already owns the download and will resume after restart.
-            queued = self.region_file + ".queued"
-            if self.download_proc is None and not os.path.exists(queued):
+            if not self.download_started:
                 self._save_region()
             self._stop_download_server()
             subprocess.Popen(self._launcher_command("--no-desktop"), cwd=ROOT)
