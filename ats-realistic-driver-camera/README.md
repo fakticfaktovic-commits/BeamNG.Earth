@@ -15,6 +15,8 @@ Create a natural, in-cabin driver camera that simulates real head movement witho
 - Configurable strength, smoothing, and hard output limits.
 - Deterministic unit-test executable.
 - SPF Framework plugin adapter with additive camera offsets and mouse-look preservation.
+- Persistent SPF settings for enable/disable, overall strength, acceleration, cornering, smoothing, and engine vibration.
+- Additive vertical suspension movement through the interior seat-position API.
 
 ## Build and test
 
@@ -22,7 +24,7 @@ See [docs/testing.md](docs/testing.md).
 
 ## ATS integration plan
 
-The SPF adapter now polls live truck telemetry and applies physics-driven yaw, pitch, and additive roll while the interior camera is active. It removes its own previous-frame offsets before applying new ones, so manual mouse-look deltas remain intact.
+The SPF adapter polls live truck telemetry and applies physics-driven yaw, pitch, additive roll, and a small vertical suspension offset while the interior camera is active. It removes its own previous-frame offsets before applying new ones, so manual mouse-look deltas and the user's seat position are preserved. SPF-managed settings allow disabling the effect and tuning overall strength, acceleration pitch, cornering roll/yaw, smoothing, and engine vibration.
 
 See [architecture and API research](docs/architecture.md) and [SPF integration notes](docs/spf-integration.md).
 
@@ -32,4 +34,4 @@ See [architecture and API research](docs/architecture.md) and [SPF integration n
 - Motion is driven by ATS telemetry wherever possible.
 - Effects must be subtle, independently adjustable, and safe to disable.
 - The implementation is original; MotionCab is used only as a public API/reference project. Its source is GPL-3.0, while its bundled SPF API headers identify Apache-2.0 licensing.
-- The plugin target is configured in CMake, but a successful build and in-game validation have not yet been confirmed.
+- The plugin target and core tests are built by the Windows/Linux CI workflow. In-game behavior and the actual installed SPF runtime are not yet validated.
