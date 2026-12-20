@@ -42,3 +42,14 @@ python ats_earth/tools/build_road_profile_plan.py
 ```
 
 This writes `data/rhode_island_road_profiles.json`. It groups OSM road classes into editor review categories (highway, arterial, collector, local street, service access) and carries explicit lane/width tags, one-way, surface, bridge, tunnel and layer tags. Missing widths or lane counts are left unknown and flagged for manual verification; the tool does not invent SCS road template names or default dimensions. The resulting work orders still need a human to choose an actual road look in the installed SCS editor and validate it in-game.
+
+
+## Road topology and crossing audit
+
+Run after building the metric base:
+
+```bash
+python ats_earth/tools/audit_road_topology.py
+```
+
+The report is written to `data/rhode_island_topology_audit.json`. It counts shared endpoint junctions and dangling endpoints, then checks planar intersections between road segments using a spatial grid. Same-grade un-noded crossings are highlighted for topology repair; crossings with differing OSM layer/bridge/tunnel tags are separated into a review category. These are candidates for editor inspection, not automatically connected junctions: grade tags may be incomplete, and a 2D crossing alone does not establish road connectivity.
