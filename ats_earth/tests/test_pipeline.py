@@ -8,7 +8,6 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
 import download_osm_roads  # noqa: E402
-from pyproj import Transformer  # noqa: E402
 
 VALIDATOR = TOOLS / "validate_roads.py"
 
@@ -85,6 +84,33 @@ class MetricProjectionTests(unittest.TestCase):
         self.assertGreater(east[0], origin[0])
         self.assertGreater(east[0] - origin[0], 700)
         self.assertLess(east[0] - origin[0], 900)
+
+
+class MetricProjectionTests(unittest.TestCase):
+    def test_projected_coordinates_are_local_metres(self):
+        import project_roads
+        source = {
+            "type": "FeatureCollection",
+            "metadata": {"source": "test"},
+            "features": [{
+                "type": "Feature",
+                "properties": {"osm_way_id": 1},
+                "geometry": {"type": "LineString",
+                             "coordinates": [[-71.4128, 41.8239], [-71.4028, 41.8239]]},
+            }],
+        }
+        result = project_roads.project_collection(source)
+        coords = result["features"][0]["properties"]["ats_earth_local_m"]
+        self.assertEqual(coords[0], [0.0, 0.0])
+        self.assertGreater(coords[1][0], 700)
+        self.assertLess(coords[1][0], 900)
+        self.assertEqual(result["coordinate_unit"], "metre")
+        self.assertEqual(result["projected_crs"], "EPSG:32130")
+
+    def test_rejects_non_feature_collection(self):
+        import project_roads
+        with self.assertRaises(ValueError):
+            project_roads.project_collection({"type": "Feature", "features": []})
 
 if __name__ == "__main__":
     unittest.main()
