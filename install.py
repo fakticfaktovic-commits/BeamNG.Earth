@@ -31,6 +31,19 @@ import modtextures
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MOD_SRC = os.path.join(ROOT, "mod", "beamng_earth")
+# The Windows one-file app carries these assets in one archive. Expand them only
+# when the extracted directory tree is absent (source installs keep using the repo).
+if getattr(sys, "frozen", False) and not os.path.isdir(MOD_SRC):
+    import zipfile
+    _assets = os.path.join(getattr(sys, "_MEIPASS", ROOT), "beamng_earth_assets.zip")
+    if os.path.isfile(_assets):
+        with zipfile.ZipFile(_assets) as _bundle:
+            _root = os.path.abspath(getattr(sys, "_MEIPASS", ROOT))
+            for _member in _bundle.infolist():
+                _target = os.path.abspath(os.path.join(_root, _member.filename))
+                if os.path.commonpath((_root, _target)) != _root:
+                    raise RuntimeError(f"unsafe path in bundled mod assets: {_member.filename}")
+            _bundle.extractall(_root)
 MOD_NAME = "beamng_earth"
 VENV = os.path.join(ROOT, ".venv")
 REQUIREMENTS = os.path.join(ROOT, "server", "requirements.txt")
