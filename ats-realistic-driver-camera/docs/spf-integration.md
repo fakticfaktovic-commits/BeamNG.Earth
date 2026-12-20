@@ -15,6 +15,22 @@ Apache-2.0 license are vendored under `third_party/spf_api`; see its
 - Removes the last applied offsets when leaving the interior camera, unloading the
   game world, or unloading the plugin.
 
+## User settings
+
+The plugin registers an SPF-managed settings page. The following values are stored in the plugin's `settings.json`:
+
+| Setting | Default | Range |
+|---|---:|---:|
+| `enabled` | `true` | on/off |
+| `overall_strength` | `1.0` | 0–2 |
+| `acceleration_pitch` | `1.15` | 0–4 |
+| `corner_roll` | `1.8` | 0–5 |
+| `corner_yaw` | `0.35` | 0–1.5 |
+| `smoothing` | `0.18` s | 0.05–0.8 s |
+| `engine_vibration` | `0.035`° | 0–0.15° |
+
+Settings are re-read when SPF reports a setting change. The vertical suspension offset is currently derived from the motion model and follows the overall strength setting.
+
 ## Important validation limits
 
 The adapter is an initial ABI integration, not yet validated inside ATS. The
