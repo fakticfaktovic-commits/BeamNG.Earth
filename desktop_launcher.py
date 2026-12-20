@@ -181,7 +181,11 @@ class RegionLauncher:
                 os.makedirs(os.path.dirname(region_file), exist_ok=True)
                 with open(region_file, "w", encoding="utf-8") as f:
                     json.dump(self.region, f, ensure_ascii=False, indent=2)
-            subprocess.Popen([sys.executable, os.path.join(ROOT, "launcher.py"), "--no-desktop"], cwd=ROOT)
+            # In a PyInstaller build, relaunch the same executable; in a source checkout,
+            # invoke launcher.py with the current Python interpreter.
+            command = ([sys.executable, "--no-desktop"] if getattr(sys, "frozen", False) else
+                       [sys.executable, os.path.join(ROOT, "launcher.py"), "--no-desktop"])
+            subprocess.Popen(command, cwd=ROOT)
             self.root.destroy()
         except OSError as exc:
             messagebox.showerror("Could not start BeamNG.Earth", str(exc))
