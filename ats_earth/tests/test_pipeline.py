@@ -283,3 +283,38 @@ class RoadProfileWorkOrderTests(unittest.TestCase):
         })
         self.assertEqual(result["work_orders"][0]["editor_profile_group"],
                          "manual_classification_required")
+
+
+class RoadTopologyAuditTests(unittest.TestCase):
+    def test_detects_same_grade_crossing_and_grade_separation(self):
+        import audit_road_topology
+        dataset = {"type": "ATS_EARTH_RHODE_ISLAND_BASE", "features": [
+            {"properties": {"source_kind": "road", "osm_node_ids": [1, 2],
+                            "ats_earth_local_m": [[0, 0], [100, 100]]}},
+            {"properties": {"source_kind": "road", "osm_node_ids": [3, 4],
+                            "ats_earth_local_m": [[0, 100], [100, 0]]}},
+            {"properties": {"source_kind": "road", "bridge": "yes", "layer": "1",
+                            "osm_node_ids": [5, 6], "ats_earth_local_m": [[50, -20], [50, 120]]}},
+        ]}
+        result = audit_road_topology.audit_topology(dataset, cell_size=25)
+        self.assertEqual(result["summary"]["same_grade_un_noded_crossings"], 1)
+        self.assertEqual(result["summary"]["grade_separated_or_tag_mismatch_crossings"], 2)
+
+    def test_shared_osm_endpoint_is_not_dangling(self):
+        import audit_road_topology
+        dataset = {"type": "ATS_EARTH_RHODE_ISLAND_BASE", "features": [
+            {"properties": {"source_kind": "road", "osm_node_ids": [1, 2],
+                            "ats_earth_local_m": [[0, 0], [10, 0]]}},
+            {"properties": {"source_kind": "road", "osm_node_ids": [2, 3],
+                            "ats_earth_local_m": [[10, 0], [20, 0]]}},
+        ]}
+        result = audit_road_topology.audit_topology(dataset)
+        self.assertEqual(result["summary"]["shared_endpoint_junctions"], 1)
+        self.assertEqual(result["summary"]["dangling_endpoints"], 2)
+
+    def test_rejects_invalid_projected_geometry(self):
+        import audit_road_topology
+        with self.assertRaises(ValueError):
+            audit_road_topology.audit_topology({"type": "ATS_EARTH_RHODE_ISLAND_BASE",
+                "features": [{"properties": {"source_kind": "road",
+                    "ats_earth_local_m": [[0, 0], [float("nan"), 1]]}}]})
