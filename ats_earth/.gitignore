@@ -5,3 +5,4 @@ data/*.osm.pbf
 data/*.pbf
 __pycache__/
 *.py[cod]
+data/*metric*.json
