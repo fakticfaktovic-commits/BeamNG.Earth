@@ -14324,6 +14324,25 @@ async def main_async(args, restart=None):
         loop.call_soon_threadsafe(send)
     try:            # saved areas downloaded ahead (areas.py): the list, its pins, the download thread
         server.areas = areasmod.Areas(args.cache_dir, server, notify=areas_changed).start()
+        # A region selected in the desktop launcher is queued into the same persistent
+        # predownload manager used by the in-game map. The manager stores progress and
+        # resumes unfinished work after a restart.
+        region_file = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
+                                   "BeamNG.Earth", "desktop-region.json")
+        if os.path.isfile(region_file):
+            try:
+                with open(region_file, "r", encoding="utf-8") as region_stream:
+                    region = json.load(region_stream)
+                south, west = float(region["south"]), float(region["west"])
+                north, east = float(region["north"]), float(region["east"])
+                ok, info = server.areas.add(south, west, north, east, "Desktop selected region", "data", False)
+                if ok:
+                    os.replace(region_file, region_file + ".queued")
+                    log.info("desktop region queued for persistent offline predownload: %s", info)
+                else:
+                    log.warning("desktop region was not queued: %s", info)
+            except Exception as region_error:
+                log.warning("desktop region could not be loaded: %s", region_error)
     except Exception as e:      # (no saved areas; never the server)
         log.warning("saved areas: %s", e)
     try:            # the map's cache view: its index built in the background from the cache's keys (covermap.py)
