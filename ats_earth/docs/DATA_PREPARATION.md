@@ -64,3 +64,27 @@ python ats_earth/tools/sample_road_elevations.py data/rhode_island_base_metric.j
 ```
 
 This writes `data/rhode_island_road_elevation.json` with 3D centreline samples in the same local metric coordinate frame. The sampler transforms coordinates into the DEM CRS and retains missing/nodata samples explicitly. The values are ground elevations, not bridge deck or tunnel floor heights; those structures need separate modelling. The DEM is not downloaded automatically, so no elevation coverage is claimed until a real DEM file is supplied.
+
+
+## Downloading USGS elevation data
+
+The project includes a downloader for USGS 3DEP products through the official TNM Access API. First inspect available 1-meter DEM products without downloading:
+
+```bash
+python ats_earth/tools/download_usgs_dem.py --resolution 1m --list-only
+```
+
+Download the listed tiles and mosaic them into the DEM expected by the road sampler:
+
+```bash
+python ats_earth/tools/download_usgs_dem.py --resolution 1m
+python ats_earth/tools/sample_road_elevations.py data/rhode_island_base_metric.json data/rhode_island_dem.tif --spacing 25
+```
+
+If 1-meter DEM coverage is unavailable, query the coarser 1/3-arc-second product:
+
+```bash
+python ats_earth/tools/download_usgs_dem.py --resolution 1/3arcsec
+```
+
+The downloader stores a product manifest and retains the original GeoTIFF tiles. It only mosaics tiles returned by the API for the Rhode Island bounding box; API results may not cover every part of the state. Check the mosaic bounds, nodata areas, product dates and vertical datum before using elevations in-game. The USGS TNM Access API is documented at https://tnmaccess.nationalmap.gov/api/v1/docs and USGS identifies it as the programmatic access point for downloadable National Map products.
