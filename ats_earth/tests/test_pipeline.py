@@ -1,0 +1,75 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
+sys.path.insert(0, str(TOOLS))
+import download_osm_roads  # noqa: E402
+
+VALIDATOR = TOOLS / "validate_roads.py"
+
+class DownloadConversionTests(unittest.TestCase):
+    def test_converts_way_and_preserves_osm_metadata(self):
+        result = download_osm_roads.convert({
+            "elements": [{
+                "type": "way",
+                "id": 123,
+                "nodes": [10, 11],
+                "geometry": [{"lon": -71.4, "lat": 41.8}, {"lon": -71.3, "lat": 41.9}],
+                "tags": {"highway": "residential", "name": "Example Street"},
+            }]
+        })
+        self.assertEqual(len(result["features"]), 1)
+        feature = result["features"][0]
+        self.assertEqual(feature["properties"]["osm_way_id"], 123)
+        self.assertEqual(feature["properties"]["osm_node_ids"], [10, 11])
+        self.assertEqual(feature["properties"]["name"], "Example Street")
+        self.assertEqual(feature["geometry"]["coordinates"][0], [-71.4, 41.8])
+        self.assertEqual(result["metadata"]["license"], "ODbL-1.0")
+
+    def test_skips_ways_without_geometry(self):
+        result = download_osm_roads.convert({
+            "elements": [{"type": "way", "id": 9, "nodes": [], "tags": {"highway": "road"}}]
+        })
+        self.assertEqual(result["features"], [])
+        self.assertEqual(result["metadata"]["features_skipped_without_geometry"], 1)
+
+class RoadGraphValidatorTests(unittest.TestCase):
+    def run_validator(self, features):
+        payload = {"type": "FeatureCollection", "features": features}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "roads.geojson"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(VALIDATOR), str(path)],
+                capture_output=True, text=True, check=False,
+            )
+
+    def test_shared_osm_node_connects_ways(self):
+        features = [
+            {"type": "Feature", "properties": {"osm_node_ids": [1, 2]},
+             "geometry": {"type": "LineString", "coordinates": [[-71.4, 41.8], [-71.3, 41.8]]}},
+            {"type": "Feature", "properties": {"osm_node_ids": [2, 3]},
+             "geometry": {"type": "LineString", "coordinates": [[-71.3, 41.8], [-71.2, 41.8]]}},
+        ]
+        result = self.run_validator(features)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Connected components: 1", result.stdout)
+
+    def test_disconnected_ways_are_reported(self):
+        features = [
+            {"type": "Feature", "properties": {"osm_node_ids": [1, 2]},
+             "geometry": {"type": "LineString", "coordinates": [[-71.4, 41.8], [-71.3, 41.8]]}},
+            {"type": "Feature", "properties": {"osm_node_ids": [3, 4]},
+             "geometry": {"type": "LineString", "coordinates": [[-71.2, 41.8], [-71.1, 41.8]]}},
+        ]
+        result = self.run_validator(features)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Connected components: 2", result.stdout)
+        self.assertIn("WARNING", result.stdout)
+
+if __name__ == "__main__":
+    unittest.main()
