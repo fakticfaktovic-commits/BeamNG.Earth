@@ -48,7 +48,7 @@ def build_index(dataset: dict[str, Any], sector_size_m: int = SECTOR_SIZE_M) -> 
         for row in range(min_row, max_row + 1):
             for col in range(min_col, max_col + 1):
                 bucket = sectors.setdefault((col, row), {"roads": [], "places": [], "other": []})
-                key = kind if kind in ("roads", "places") else ("roads" if kind == "road" else "other")
+                key = "roads" if kind == "road" else ("places" if kind == "place" else "other")
                 bucket[key].append(index)
 
     entries = []
