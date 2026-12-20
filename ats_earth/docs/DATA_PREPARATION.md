@@ -110,3 +110,14 @@ python ats_earth/tools/build_terrain_sector_index.py data/rhode_island_sector_in
 ```
 
 The output `data/rhode_island_terrain_sector_coverage.json` reports sample coverage, missing samples, and minimum/maximum/mean ground elevation for each 4 km sector. The default 100 m sampling grid is an audit estimate, not a pixel-perfect coverage mask. Reduce `--spacing` for a denser audit. This output is metadata for terrain production planning; it does not generate heightmaps or native SCS sector files.
+
+
+## Export per-sector terrain height rasters
+
+After downloading/mosaicking the DEM and building the sector index, export one projected GeoTIFF per 4 km sector:
+
+```bash
+python ats_earth/tools/export_terrain_tiles.py data/rhode_island_sector_index.json data/rhode_island_dem.tif --output-dir data/terrain_tiles --resolution 5 --resampling bilinear
+```
+
+The default 5 m pixel size creates 800 × 800 float32 height rasters for 4 km sectors. Each tile uses the project's metric CRS and exact sector bounds, with a manifest recording bounds, resolution, nodata counts and elevation range. Use `--resolution 1` for 1 m pixels when source coverage and storage allow it. Supported resampling methods are nearest, bilinear and cubic. This produces georeferenced height rasters for terrain authoring, not proprietary SCS binary terrain sectors. No vertical datum conversion or bridge/tunnel/road-earthwork modelling is performed.
