@@ -21,7 +21,7 @@ from typing import Any
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 QUERY = r"""
 [out:json][timeout:180];
-area["name"="Rhode Island"]["boundary"="administrative"]["admin_level"="4"]->.state;
+area(3600392915)->.state;
 way(area.state)["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"];
 out body geom;
 """
