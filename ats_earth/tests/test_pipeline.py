@@ -220,3 +220,35 @@ class SectorPlanningIndexTests(unittest.TestCase):
         import build_sector_index
         with self.assertRaises(ValueError):
             build_sector_index.build_index({"type": "FeatureCollection", "features": []})
+
+
+class EditorHandoffManifestTests(unittest.TestCase):
+    def test_builds_road_lengths_and_shared_junctions(self):
+        import build_editor_handoff
+        dataset = {"type": "ATS_EARTH_RHODE_ISLAND_BASE", "projected_crs": "EPSG:32130",
+                   "features": [
+                       {"properties": {"source_kind": "road", "osm_way_id": 11,
+                                       "osm_node_ids": [1, 2], "highway": "primary",
+                                       "name": "Main Street",
+                                       "ats_earth_local_m": [[0.0, 0.0], [100.0, 0.0]]}},
+                       {"properties": {"source_kind": "road", "osm_way_id": 12,
+                                       "osm_node_ids": [2, 3], "highway": "residential",
+                                       "ats_earth_local_m": [[100.0, 0.0], [100.0, 50.0]]}},
+                       {"properties": {"source_kind": "place", "name": "Providence",
+                                       "place": "city", "ats_earth_local_m": [0.0, 0.0]}},
+                   ]}
+        result = build_editor_handoff.build_manifest(dataset)
+        self.assertEqual(result["summary"]["road_count"], 2)
+        self.assertEqual(result["summary"]["place_count"], 1)
+        self.assertEqual(result["summary"]["junction_count"], 1)
+        self.assertEqual(result["summary"]["road_network_length_m"], 150.0)
+        self.assertEqual(result["junctions"][0]["road_indices"], [0, 1])
+        self.assertEqual(result["roads"][0]["name"], "Main Street")
+
+    def test_rejects_missing_metric_geometry(self):
+        import build_editor_handoff
+        with self.assertRaises(ValueError):
+            build_editor_handoff.build_manifest({
+                "type": "ATS_EARTH_RHODE_ISLAND_BASE",
+                "features": [{"properties": {"source_kind": "road"}}],
+            })
