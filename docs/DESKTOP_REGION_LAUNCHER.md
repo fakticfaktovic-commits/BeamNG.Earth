@@ -5,7 +5,8 @@ Last updated: 2026-12-20
 ## Latest repository changes
 - Documentation commit: `2f1bcbdefc1600ff9ea52df00a5cca19ad675ecb`.
 - Branch-scoped Windows build workflow: `.github/workflows/desktop-region-launcher-build.yml` (commit `ebdcc0924702fe962fde95d3ae66a4ecfa9b447b`). It is intended to build and upload a Windows EXE as an Actions artifact only; it does not publish a release.
-- Workflow run `50642789763` (run #1) was created for commit `ebdcc0924702fe962fde95d3ae66a4ecfa9b447b`; at the last check it was `in_progress` in the `grains` job, compiling the weather synth. Run URL: https://github.com/fakticfaktovic-commits/BeamNG.Earth/actions/runs/50642789763.
+- Workflow run `50642789763` (run #1) failed in `grains` at the texture-bank packing step: `error: ffmpeg: program not found`. The weather synth compiled successfully; the Windows EXE job was skipped. Run URL: https://github.com/fakticfaktovic-commits/BeamNG.Earth/actions/runs/50642789763.
+- Fixed the branch workflow by installing FFmpeg with Chocolatey before packing texture banks. Workflow fix commit: `f1efd83bddd1db2660235d70d4e0e81de1078536`. This commit should trigger run #2; check its status and logs.
 
 ## Goal
 A standalone Windows BeamNG.Earth executable opens a desktop map before starting the game. The user selects a rectangle, the app queues its geographic bounds for the existing persistent offline-area downloader, and Play starts the normal BeamNG.Earth launcher. This is an application feature, not a BeamNG mod-folder installation.
@@ -41,7 +42,7 @@ The project already has `tools/build_app.py`, which builds the one-file Windows 
 6. Build weather grain and texture banks from `native/weathersynth` (see release workflow).
 7. `python tools/build_app.py --require-own-bootloader --require-weathersynth`
 8. Smoke-test `--server --help` and `--check-numpy`.
-The release workflow only triggers for main/dev pushes and is not the desired trigger for this feature branch. A separate branch-scoped build workflow is being added to produce a downloadable Actions artifact without publishing a release.
+The release workflow only triggers for main/dev pushes and is not the desired trigger for this feature branch. A separate branch-scoped build workflow produces a downloadable Actions artifact without publishing a release. The first run exposed a missing FFmpeg dependency for `texbank-pack`; the feature workflow now installs FFmpeg before that step.
 
 ## Important caveats / not yet verified
 - No new EXE has been built or tested end-to-end yet. The user's existing `BeamNG.Earth-1.11.4-beta.exe` is old and does not contain these changes.
@@ -55,7 +56,7 @@ The release workflow only triggers for main/dev pushes and is not the desired tr
 ## Next actions for the next chat
 1. Inspect latest branch head and recent commits.
 2. Read current `desktop_launcher.py`, `launcher.py`, `server/earthd.py`, and relevant `server/areas.py` methods. Validate path, imports, bounds order, add() result and persistence.
-3. Inspect the new workflow run on branch `feature/desktop-region-launcher`; fix build errors and rerun via a new commit if needed.
+3. Inspect the workflow run triggered by the FFmpeg fix commit; fix any further build errors and rerun via a new commit if needed.
 4. Download the Windows artifact through GitHub Actions when the run succeeds; verify file size/hash and report the exact artifact link.
 5. Test launch path, map selection, region queue, server-only download, restart/resume, and Play.
 6. Update this document on every meaningful implementation, build, test, or known-issue change. Keep the date and exact commit/run IDs current.
