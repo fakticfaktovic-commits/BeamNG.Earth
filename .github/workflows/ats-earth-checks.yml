@@ -1,0 +1,20 @@
+name: ATS Earth data pipeline checks
+
+on:
+  push:
+    branches:
+      - feature/ats-earth-rhode-island
+  pull_request:
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile pipeline
+        run: python -m compileall -q ats_earth/tools ats_earth/tests
+      - name: Run pipeline tests
+        run: python -m unittest discover -s ats_earth/tests -v
