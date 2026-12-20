@@ -31,3 +31,14 @@ The first game-side milestone is a small Providence-area test map, not an automa
 ## Fixed state boundary identifier
 
 The downloader uses the OpenStreetMap Rhode Island state boundary relation 392915 (Overpass area ID 3600392915), rather than resolving the state by name at query time. This avoids ambiguity from duplicate or localized place names. OSM's Rhode Island boundary reference documents relation 392915 and identifies the state boundary as admin_level=4: https://wiki.openstreetmap.org/wiki/Rhode_Island.
+
+
+## Road template selection work orders
+
+After building the combined metric base, run:
+
+```bash
+python ats_earth/tools/build_road_profile_plan.py
+```
+
+This writes `data/rhode_island_road_profiles.json`. It groups OSM road classes into editor review categories (highway, arterial, collector, local street, service access) and carries explicit lane/width tags, one-way, surface, bridge, tunnel and layer tags. Missing widths or lane counts are left unknown and flagged for manual verification; the tool does not invent SCS road template names or default dimensions. The resulting work orders still need a human to choose an actual road look in the installed SCS editor and validate it in-game.
