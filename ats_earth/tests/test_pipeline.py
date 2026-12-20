@@ -196,3 +196,27 @@ class CombinedGeographicBaseTests(unittest.TestCase):
         roads["features"][0]["geometry"] = {"type": "Point", "coordinates": [0, 0]}
         with self.assertRaises(ValueError):
             build_geographic_base.build_dataset(roads, places)
+
+
+class SectorPlanningIndexTests(unittest.TestCase):
+    def test_assigns_crossing_road_to_all_touched_sectors(self):
+        import build_sector_index
+        dataset = {"type": "ATS_EARTH_RHODE_ISLAND_BASE", "projected_crs": "EPSG:32130",
+                   "features": [
+                       {"properties": {"source_kind": "road",
+                                       "ats_earth_local_m": [[-100, 100], [4100, 100]]}},
+                       {"properties": {"source_kind": "place",
+                                       "ats_earth_local_m": [4001, 200]}},
+                   ]}
+        result = build_sector_index.build_index(dataset)
+        by_id = {entry["sector_id"]: entry for entry in result["sectors"]}
+        self.assertIn("0_0", by_id)
+        self.assertIn("1_0", by_id)
+        self.assertIn(0, by_id["0_0"]["feature_indices"]["roads"])
+        self.assertIn(0, by_id["1_0"]["feature_indices"]["roads"])
+        self.assertIn(1, by_id["1_0"]["feature_indices"]["places"])
+
+    def test_rejects_bad_dataset(self):
+        import build_sector_index
+        with self.assertRaises(ValueError):
+            build_sector_index.build_index({"type": "FeatureCollection", "features": []})
