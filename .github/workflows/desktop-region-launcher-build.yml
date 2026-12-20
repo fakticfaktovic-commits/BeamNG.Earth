@@ -71,13 +71,14 @@ jobs:
           path: build/weathersynth
       - name: Build standalone EXE
         run: python tools/build_app.py --require-own-bootloader --require-weathersynth
-      - name: Smoke test packaged server
+      - name: Smoke test packaged server and mod assets
         shell: bash
         run: |
           f=$(ls dist/*.exe)
           "$f" --server --help > help.txt
           grep -q -- "--near-visual" help.txt
           "$f" --check-numpy
+          "$f" --check-mod-bundle
       - uses: actions/upload-artifact@v7
         with:
           name: BeamNG-Earth-desktop-region-launcher-windows
