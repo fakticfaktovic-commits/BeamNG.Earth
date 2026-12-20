@@ -99,3 +99,14 @@ python ats_earth/tools/build_editor_handoff.py data/rhode_island_base_metric.jso
 ```
 
 Profiles are joined by the original combined-dataset feature index and checked against the OSM way ID when available. The handoff records valid and missing sample counts and attaches 3D local vertices to each matching road. A profile referring to a missing/non-road feature or a mismatched OSM way ID is rejected. Without `--elevation`, the previous 2D handoff format remains unchanged. Attached z values are ground elevations only; bridge decks and tunnel floors still require manual engineering.
+
+
+## DEM coverage by 4 km terrain sector
+
+Once a DEM mosaic exists, calculate terrain coverage and elevation ranges for each sector:
+
+```bash
+python ats_earth/tools/build_terrain_sector_index.py data/rhode_island_sector_index.json data/rhode_island_dem.tif --spacing 100
+```
+
+The output `data/rhode_island_terrain_sector_coverage.json` reports sample coverage, missing samples, and minimum/maximum/mean ground elevation for each 4 km sector. The default 100 m sampling grid is an audit estimate, not a pixel-perfect coverage mask. Reduce `--spacing` for a denser audit. This output is metadata for terrain production planning; it does not generate heightmaps or native SCS sector files.
