@@ -2,6 +2,11 @@
 
 Last updated: 2026-12-20
 
+## Latest repository changes
+- Documentation commit: `2f1bcbdefc1600ff9ea52df00a5cca19ad675ecb`.
+- Branch-scoped Windows build workflow: `.github/workflows/desktop-region-launcher-build.yml` (commit `ebdcc0924702fe962fde95d3ae66a4ecfa9b447b`). It is intended to build and upload a Windows EXE as an Actions artifact only; it does not publish a release.
+- Immediately after adding the workflow, the Actions runs API showed zero runs for this branch. Trigger/visibility is therefore not confirmed yet; next chat should inspect workflow status and determine whether a code push or manual dispatch is needed.
+
 ## Goal
 A standalone Windows BeamNG.Earth executable opens a desktop map before starting the game. The user selects a rectangle, the app queues its geographic bounds for the existing persistent offline-area downloader, and Play starts the normal BeamNG.Earth launcher. This is an application feature, not a BeamNG mod-folder installation.
 
