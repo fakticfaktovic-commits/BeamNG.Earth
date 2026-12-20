@@ -337,8 +337,13 @@ class RoadElevationProfileTests(unittest.TestCase):
 
     def test_samples_dem_and_keeps_missing_values(self):
         import sys, types
-        import numpy as np
         import sample_road_elevations
+        class MaskedValue:
+            def __init__(self, value, masked=False):
+                self.value = value
+                self.mask = [masked]
+            def __len__(self): return 1
+            def __getitem__(self, index): return self.value
         class FakeDem:
             crs = "EPSG:32130"
             bounds = types.SimpleNamespace(left=0, bottom=0, right=100, top=100)
@@ -349,7 +354,7 @@ class RoadElevationProfileTests(unittest.TestCase):
             def __exit__(self, *args): return False
             def sample(self, coords, masked=True):
                 for i, _ in enumerate(coords):
-                    yield np.ma.array([10.0 + i], mask=[i == 1])
+                    yield MaskedValue(10.0 + i, masked=(i == 1))
         fake = types.SimpleNamespace(open=lambda path: FakeDem())
         previous = sys.modules.get("rasterio")
         sys.modules["rasterio"] = fake
