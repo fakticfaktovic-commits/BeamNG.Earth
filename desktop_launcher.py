@@ -182,6 +182,7 @@ class RegionLauncher:
                 with open(region_file, "w", encoding="utf-8") as f:
                     json.dump(self.region, f, ensure_ascii=False, indent=2)
             subprocess.Popen([sys.executable, os.path.join(ROOT, "launcher.py"), "--no-desktop"], cwd=ROOT)
+            self.root.destroy()
         except OSError as exc:
             messagebox.showerror("Could not start BeamNG.Earth", str(exc))
 
