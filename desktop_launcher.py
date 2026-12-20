@@ -203,7 +203,7 @@ class RegionLauncher:
             self.download_proc = subprocess.Popen(
                 self._launcher_command("--no-desktop", "--no-game"), cwd=ROOT,
                 creationflags=flags, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-            self.status.set("Offline download started. It will continue while this window stays open.")
+            self.status.set("Offline download queued. Wait for it to finish, then press Play; downloads resume after restart.")
         except OSError as exc:
             self.download_proc = None
             messagebox.showerror("Could not start offline download", str(exc))
