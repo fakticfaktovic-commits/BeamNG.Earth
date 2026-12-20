@@ -1,0 +1,28 @@
+# Rhode Island data preparation
+
+## Download the first road dataset
+
+From the repository root:
+
+```bash
+python ats_earth/tools/download_osm_roads.py
+python ats_earth/tools/validate_roads.py data/rhode_island_roads.geojson
+```
+
+The downloader requests motor-vehicle road classes in the Rhode Island administrative area from the public Overpass API and writes GeoJSON with OSM way IDs, node IDs, tags, retrieval timestamp and licence metadata. It uses Python's standard library only.
+
+Do not commit a large generated extract by default. Keep generated data locally or publish it as a versioned release artifact after reviewing ODbL obligations and repository size. Keep attribution with all derived data.
+
+## Important data limitations
+
+- OSM highway classes identify road function, not guaranteed truck access.
+- Inspect `access`, `vehicle`, `motor_vehicle`, `hgv`, `maxheight`, `maxweight`, `maxwidth`, `oneway`, `bridge`, `tunnel` and `layer` tags.
+- This first downloader retains only motor-vehicle road classes and preserves tags; it does not yet resolve turn restrictions, split ways at all intersections, or generate SCS road items.
+- Overpass may rate-limit or time out. Retry later rather than repeatedly querying.
+- OpenStreetMap data is licensed under ODbL. Attribution and share-alike obligations must be respected.
+
+## SCS editor validation path
+
+SCS documents the built-in map editor and road construction workflow. The editor supports connected road items and road-node snapping; a generated road network must ultimately be represented in the native editor format and tested in-game. See the SCS [Map Editor documentation](https://modding.scssoft.com/wiki/Documentation/Tools/Map_Editor) and [Roads tutorial](https://modding.scssoft.com/wiki/Tutorials/Map_Editor/Roads).
+
+The first game-side milestone is a small Providence-area test map, not an automated full-state import. Confirm world scale, editor limits, sector loading, road collisions and truck traversal before expanding.
