@@ -143,7 +143,7 @@ class RegionLauncher:
         south, west = min(a[0], b[0]), min(a[1], b[1])
         north, east = max(a[0], b[0]), max(a[1], b[1])
         self.bounds.set(f"Selected: {south:.5f}, {west:.5f}  to  {north:.5f}, {east:.5f}")
-        self.status.set("Rectangle selected. Offline area download integration is the next implementation step.")
+        self.status.set("Region selected. Press Play to start BeamNG.Earth.")
 
     def _paint_selection(self):
         self.canvas.delete("selection")
@@ -172,7 +172,7 @@ class RegionLauncher:
 
     def _play(self):
         try:
-            subprocess.Popen([sys.executable, os.path.join(ROOT, "launcher.py")], cwd=ROOT)
+            subprocess.Popen([sys.executable, os.path.join(ROOT, "launcher.py"), "--no-desktop"], cwd=ROOT)
         except OSError as exc:
             messagebox.showerror("Could not start BeamNG.Earth", str(exc))
 
