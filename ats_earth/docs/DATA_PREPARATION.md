@@ -88,3 +88,14 @@ python ats_earth/tools/download_usgs_dem.py --resolution 1/3arcsec
 ```
 
 The downloader stores a product manifest and retains the original GeoTIFF tiles. It only mosaics tiles returned by the API for the Rhode Island bounding box; API results may not cover every part of the state. Check the mosaic bounds, nodata areas, product dates and vertical datum before using elevations in-game. The USGS TNM Access API is documented at https://tnmaccess.nationalmap.gov/api/v1/docs and USGS identifies it as the programmatic access point for downloadable National Map products.
+
+
+### Attach DEM elevations to editor handoff
+
+After generating road elevation profiles, include them in the editor handoff manifest:
+
+```bash
+python ats_earth/tools/build_editor_handoff.py data/rhode_island_base_metric.json --elevation data/rhode_island_road_elevation.json --output data/rhode_island_editor_handoff.json
+```
+
+Profiles are joined by the original combined-dataset feature index and checked against the OSM way ID when available. The handoff records valid and missing sample counts and attaches 3D local vertices to each matching road. A profile referring to a missing/non-road feature or a mismatched OSM way ID is rejected. Without `--elevation`, the previous 2D handoff format remains unchanged. Attached z values are ground elevations only; bridge decks and tunnel floors still require manual engineering.
