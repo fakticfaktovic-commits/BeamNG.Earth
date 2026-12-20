@@ -390,3 +390,41 @@ class USGSDemDownloaderTests(unittest.TestCase):
         with patch.object(download_usgs_dem.urllib.request, "urlopen", side_effect=responses):
             result = download_usgs_dem.query_products(page_size=100)
         self.assertEqual([x["title"] for x in result], ["a", "b"])
+
+
+class EditorHandoffElevationMergeTests(unittest.TestCase):
+    def setUp(self):
+        self.dataset={"type":"ATS_EARTH_RHODE_ISLAND_BASE","projected_crs":"EPSG:32130",
+            "features":[{"properties":{"source_kind":"road","osm_way_id":77,
+                "ats_earth_local_m":[[0,0],[100,0]]}}]}
+        self.elevation={"type":"ATS_EARTH_ROAD_ELEVATION_PROFILES",
+            "dem":{"crs":"EPSG:32130"},"summary":{"valid_samples":2},
+            "profiles":[{"source_feature_index":0,"osm_way_id":77,
+                "vertices_local_m":[[0,0,4.0],[100,0,5.0]],"sample_spacing_m":25,
+                "sample_count":2,"valid_sample_count":2,"missing_sample_count":0,
+                "min_ground_elevation_m":4.0,"max_ground_elevation_m":5.0}]}
+
+    def test_merges_3d_profile_into_matching_road(self):
+        import build_editor_handoff
+        result=build_editor_handoff.build_manifest(self.dataset,self.elevation)
+        self.assertEqual(result["summary"]["roads_with_elevation"],1)
+        self.assertEqual(result["roads"][0]["elevation"]["vertices_local_m"][1],[100,0,5.0])
+        self.assertEqual(result["version"],2)
+
+    def test_without_elevation_preserves_2d_handoff(self):
+        import build_editor_handoff
+        result=build_editor_handoff.build_manifest(self.dataset)
+        self.assertNotIn("elevation",result["roads"][0])
+        self.assertEqual(result["version"],1)
+
+    def test_rejects_mismatched_osm_way_id(self):
+        import build_editor_handoff
+        bad=dict(self.elevation)
+        bad["profiles"]=[dict(self.elevation["profiles"][0],osm_way_id=999)]
+        with self.assertRaises(ValueError): build_editor_handoff.build_manifest(self.dataset,bad)
+
+    def test_rejects_profile_for_unknown_feature(self):
+        import build_editor_handoff
+        bad=dict(self.elevation)
+        bad["profiles"]=[dict(self.elevation["profiles"][0],source_feature_index=9)]
+        with self.assertRaises(ValueError): build_editor_handoff.build_manifest(self.dataset,bad)
