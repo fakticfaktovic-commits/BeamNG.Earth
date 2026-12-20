@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 try:        # (first: numpy's AVX-512 kernels held back before anything imports numpy, tools/npyfirst.py)
     import npyfirst  # noqa: E402,F401
 except ImportError:     # (loaded by its path into another process, a test: that process's entry point guards)
@@ -159,6 +160,27 @@ BOOT_SHIM = ("import sys\n"
              "run(sys.argv[1:])\n")
 
 
+def bundle_mod_assets(work):
+    """One deterministic archive for the mod and its lossless texture sources.
+
+    Keeping the tree in one data file avoids relying on PyInstaller's recursive
+    directory collection for the Windows one-file executable.
+    """
+    archive = os.path.join(work, "beamng_earth_assets.zip")
+    roots = ("mod/beamng_earth", "mod/texture_sources")
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for root in roots:
+            source = os.path.join(ROOT, *root.split("/"))
+            if not os.path.isdir(source):
+                raise FileNotFoundError(f"required bundled assets directory is missing: {source}")
+            for current, dirs, files in os.walk(source):
+                dirs.sort()
+                for name in sorted(files):
+                    path = os.path.join(current, name)
+                    z.write(path, os.path.relpath(path, ROOT).replace(os.sep, "/"))
+    return archive
+
+
 def pyinstaller(work, ico, onefile, ver=None, boot=None):
     server = os.path.join(ROOT, "server")
     mods = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(server, "*.py")))
@@ -169,9 +191,10 @@ def pyinstaller(work, ico, onefile, ver=None, boot=None):
            "--collect-submodules", "fsspec",
            "--hidden-import", "certifi", "--collect-data", "certifi",   # CA bundle fallback (launcher.ensure_ca_certs)
            "--hidden-import", "truststore",     # Windows: the native certificate store (netfetch.windows_ssl_context, PR #371)
-           "--add-data", f"{os.path.join(ROOT, 'mod', 'beamng_earth')}{SEP}mod/beamng_earth",
-           # (the mod's DDS textures' lossless sources: modtextures.py makes the DDS at install)
-           "--add-data", f"{os.path.join(ROOT, 'mod', 'texture_sources')}{SEP}mod/texture_sources",
+           # Bundle the mod tree as one archive. PyInstaller's Windows one-file build has shipped
+           # without the directory tree on at least one runner; the launcher expands this archive
+           # into _MEIPASS before install.py looks for mod/beamng_earth.
+           "--add-data", f"{bundle_mod_assets(work)}{SEP}.",
            "--hidden-import", "modtextures",
            "--hidden-import", "cliffstock",
            "--hidden-import", "clifftextures",
