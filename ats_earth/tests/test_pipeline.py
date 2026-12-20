@@ -114,3 +114,30 @@ class MetricProjectionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TruckAccessAuditTests(unittest.TestCase):
+    def test_flags_restricted_and_dimension_limited_roads(self):
+        import audit_truck_access
+        source = {
+            "type": "FeatureCollection",
+            "features": [
+                {"type": "Feature", "properties": {"highway": "service", "motor_vehicle": "private",
+                                                    "osm_way_id": 7, "name": "Private Lane"},
+                 "geometry": {"type": "LineString", "coordinates": [[0, 0], [1, 1]]}},
+                {"type": "Feature", "properties": {"highway": "primary", "maxheight": "3.8"},
+                 "geometry": {"type": "LineString", "coordinates": [[1, 1], [2, 2]]}},
+                {"type": "Feature", "properties": {"highway": "residential"},
+                 "geometry": {"type": "LineString", "coordinates": [[2, 2], [3, 3]]}},
+            ],
+        }
+        report = audit_truck_access.audit(source)
+        self.assertEqual(report["summary"]["road_features"], 3)
+        self.assertEqual(report["summary"]["flagged_feature_count"], 2)
+        self.assertEqual(report["review_required"][0]["osm_way_id"], 7)
+        self.assertIn("highway_classes", report["summary"])
+
+    def test_rejects_non_feature_collection(self):
+        import audit_truck_access
+        with self.assertRaises(ValueError):
+            audit_truck_access.audit({"type": "Feature", "features": []})
