@@ -3223,6 +3223,12 @@ def beammp_wait_seconds(value):
 
 
 def main():
+    # Windows normal launch opens the region-selection desktop UI. The UI passes --no-desktop
+    # when it hands control back to this existing launcher.
+    if IS_WIN and len(sys.argv) == 1:
+        from desktop_launcher import main as desktop_main
+        desktop_main()
+        return
     if len(sys.argv) > 2 and sys.argv[1] == "--run-addon":     # (before tee_log: its output is its own run.log)
         ensure_ca_certs()
         run_addon(sys.argv[2:])
@@ -3253,6 +3259,7 @@ def main():
         return
     prune_old_copies()
     ap = argparse.ArgumentParser(description="Start the BeamNG.Earth world server and BeamNG.drive.")
+    ap.add_argument("--no-desktop", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--no-game", action="store_true", help="only the server (start the game yourself)")
     ap.add_argument("--no-gcpatch", action="store_true",
                     help="the game without the engine patches (Linux: the preload library; Windows: enginepatch.py)")
