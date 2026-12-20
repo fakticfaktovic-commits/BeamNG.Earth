@@ -318,3 +318,49 @@ class RoadTopologyAuditTests(unittest.TestCase):
             audit_road_topology.audit_topology({"type": "ATS_EARTH_RHODE_ISLAND_BASE",
                 "features": [{"properties": {"source_kind": "road",
                     "ats_earth_local_m": [[0, 0], [float("nan"), 1]]}}]})
+
+
+class RoadElevationProfileTests(unittest.TestCase):
+    def test_densifies_lines_at_maximum_spacing(self):
+        import sample_road_elevations
+        points = sample_road_elevations.densify([[0, 0], [100, 0], [100, 20]], 30)
+        self.assertEqual(points[0], [0.0, 0.0])
+        self.assertEqual(points[-1], [100.0, 20.0])
+        self.assertEqual(len(points), 6)
+        for a, b in zip(points, points[1:]):
+            self.assertLessEqual(((b[0]-a[0])**2+(b[1]-a[1])**2)**0.5, 30.001)
+
+    def test_rejects_bad_spacing(self):
+        import sample_road_elevations
+        with self.assertRaises(ValueError):
+            sample_road_elevations.densify([[0, 0], [1, 0]], 0)
+
+    def test_samples_dem_and_keeps_missing_values(self):
+        import sys, types
+        import numpy as np
+        import sample_road_elevations
+        class FakeDem:
+            crs = "EPSG:32130"
+            bounds = types.SimpleNamespace(left=0, bottom=0, right=100, top=100)
+            width = 100
+            height = 100
+            nodata = -9999
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def sample(self, coords, masked=True):
+                for i, _ in enumerate(coords):
+                    yield np.ma.array([10.0 + i], mask=[i == 1])
+        fake = types.SimpleNamespace(open=lambda path: FakeDem())
+        previous = sys.modules.get("rasterio")
+        sys.modules["rasterio"] = fake
+        try:
+            result = sample_road_elevations.sample_dataset({
+                "type": "ATS_EARTH_RHODE_ISLAND_BASE", "projected_crs": "EPSG:32130",
+                "features": [{"properties": {"source_kind": "road", "osm_way_id": 7,
+                    "ats_earth_local_m": [[0, 0], [50, 0]]}}]}, "dem.tif", 25)
+        finally:
+            if previous is None: sys.modules.pop("rasterio", None)
+            else: sys.modules["rasterio"] = previous
+        self.assertEqual(result["summary"]["valid_samples"], 2)
+        self.assertEqual(result["summary"]["missing_samples"], 1)
+        self.assertIsNone(result["profiles"][0]["vertices_local_m"][1][2])
