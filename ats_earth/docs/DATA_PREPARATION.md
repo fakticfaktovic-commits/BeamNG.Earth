@@ -26,3 +26,8 @@ Do not commit a large generated extract by default. Keep generated data locally 
 SCS documents the built-in map editor and road construction workflow. The editor supports connected road items and road-node snapping; a generated road network must ultimately be represented in the native editor format and tested in-game. See the SCS [Map Editor documentation](https://modding.scssoft.com/wiki/Documentation/Tools/Map_Editor) and [Roads tutorial](https://modding.scssoft.com/wiki/Tutorials/Map_Editor/Roads).
 
 The first game-side milestone is a small Providence-area test map, not an automated full-state import. Confirm world scale, editor limits, sector loading, road collisions and truck traversal before expanding.
+
+
+## Fixed state boundary identifier
+
+The downloader uses the OpenStreetMap Rhode Island state boundary relation 392915 (Overpass area ID 3600392915), rather than resolving the state by name at query time. This avoids ambiguity from duplicate or localized place names. OSM's Rhode Island boundary reference documents relation 392915 and identifies the state boundary as admin_level=4: https://wiki.openstreetmap.org/wiki/Rhode_Island.
