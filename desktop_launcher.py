@@ -146,7 +146,7 @@ class RegionLauncher:
         north, east = max(a[0], b[0]), max(a[1], b[1])
         self.region = {"south": south, "west": west, "north": north, "east": east}
         self.bounds.set(f"Selected: {south:.5f}, {west:.5f}  to  {north:.5f}, {east:.5f}")
-        self.status.set("Region saved for this launcher session. Press Play to start BeamNG.Earth.")
+        self.status.set("Region selected. Press Play to queue its offline download and start BeamNG.Earth.")
 
     def _paint_selection(self):
         self.canvas.delete("selection")
@@ -177,7 +177,7 @@ class RegionLauncher:
     def _play(self):
         try:
             if self.region:
-                region_file = os.path.join(os.path.expanduser("~"), ".cache", "beamng-earth", "desktop-region.json")
+                region_file = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "BeamNG.Earth", "desktop-region.json")
                 os.makedirs(os.path.dirname(region_file), exist_ok=True)
                 with open(region_file, "w", encoding="utf-8") as f:
                     json.dump(self.region, f, ensure_ascii=False, indent=2)
