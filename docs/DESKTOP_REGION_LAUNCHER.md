@@ -10,6 +10,14 @@ Last updated: 2026-12-20
 - Workflow run `50643183522` (run #2) completed successfully on 2026-12-20. Both `grains` and `windows` jobs passed, including `Build standalone EXE`, `Smoke test packaged server`, and artifact upload. Run URL: https://github.com/fakticfaktovic-commits/BeamNG.Earth/actions/runs/50643183522.
 - Windows artifact: `BeamNG-Earth-desktop-region-launcher-windows`, artifact ID `17374081976`, 254,149,594 bytes (~242.3 MiB), expires 2027-01-03T15:43:49Z. It is an Actions artifact, not a GitHub Release.
 
+## Latest reported launch failure and fix in progress
+- User tested the first EXE and received: `the mod folder is missing: ..._MEI...\\mod\\beamng_earth`. The app bundle therefore failed before the desktop/game workflow could proceed; the earlier server-only smoke test did not catch this.
+- Build commit `179b7b530ae6326ea53558d2b3822bde95e4b662`: package `mod/beamng_earth` and `mod/texture_sources` into one ZIP data asset instead of relying on PyInstaller's recursive directory collection.
+- Runtime extraction commit `bd0595dcec7cee469d1daee1b6acb95bb93b9703`: frozen `install.py` safely extracts that archive into the PyInstaller temporary bundle when the mod tree is absent.
+- Bundle smoke-test commit `cf5362ed95010c34ed355df2b767de391dfb216a`: added `--check-mod-bundle`, which imports the installer (thereby exercising extraction) and verifies both directories.
+- Workflow commit `7b987221306d474b01cd6f1e6b1908384e0527b1`: Windows build now runs `--check-mod-bundle` before uploading the EXE.
+- This fix is committed on `feature/desktop-region-launcher`; the new workflow run and artifact still need to complete before a replacement EXE is ready. Do not reuse the previous 1.11.5-beta artifact.
+
 ## Goal
 A standalone Windows BeamNG.Earth executable opens a desktop map before starting the game. The user selects a rectangle, the app queues its geographic bounds for the existing persistent offline-area downloader, and Play starts the normal BeamNG.Earth launcher. This is an application feature, not a BeamNG mod-folder installation.
 
