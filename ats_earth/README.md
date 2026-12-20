@@ -1,29 +1,16 @@
-# ATS: Earth — Rhode Island
+# ATS: Earth data pipeline
 
-Experimental real-world 1:1 map project for American Truck Simulator.
+Run from the repository root:
 
-## First region
+```bash
+python -m pip install -r ats_earth/requirements.txt
+python ats_earth/tools/download_osm_roads.py
+python ats_earth/tools/validate_roads.py data/rhode_island_roads.geojson
+python ats_earth/tools/project_roads.py data/rhode_island_roads.geojson
+```
 
-Rhode Island, USA. The first milestone is a small, technically verifiable region rather than a promise to generate an entire state immediately.
+The downloader fetches OSM drivable-road candidates; the validator checks the source road graph; the projector creates local metric coordinates using EPSG:32130 and a Providence-area origin. Source longitude/latitude is retained. Generated data is ignored by git.
 
-## Design rules
+EPSG:32130 is NAD83 / Rhode Island State Plane with metre units. This gives a consistent local coordinate system; it does not by itself prove ATS will display the world at 1:1. That must be checked against known distances in the SCS editor and in-game.
 
-- Target real-world scale: 1 game metre represents 1 real metre. This is a target to verify in the SCS editor and in-game, not yet a verified playable result.
-- Road geometry and topology come from openly licensed geographic data (initially OpenStreetMap).
-- Reuse compatible assets already installed with ATS by referencing the game's available prefabs/models/materials where the map format permits it. Do not copy proprietary game asset files into this repository or redistribute them.
-- Preserve real road connectivity, junctions, bridges, ramps and access restrictions. Do not connect roads merely because they are geographically close.
-- Use real dimensions where source data exists; validate road widths, lane count, clearances and object scale against in-game assets.
-- Water, buildings, fenced areas and protected/private land are not driveable. The goal is a continuous, usable road network, not driveability through every parcel.
-
-## Repository layout
-
-- `data/`: source extracts and derived GeoJSON (source data must retain attribution and licence metadata).
-- `tools/`: reproducible import and validation utilities.
-- `scs/`: SCS map-editor project/export material, once a valid editor project is established.
-- `docs/`: design notes and validation criteria.
-
-## Current status
-
-This branch establishes project scope and the first road-network validation utility. It is not yet a playable ATS map. A real SCS map-editor project, compatible game assets, terrain, prefabs and in-game testing are still required.
-
-See [the implementation plan](../docs/ATS_EARTH_RHODE_ISLAND.md).
+SCS documents the map editor's 4 km × 4 km sectors and connected road items/nodes. Native map files must be created and saved by the editor; this pipeline does not fabricate the editor's binary sector files.
