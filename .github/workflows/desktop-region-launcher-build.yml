@@ -31,6 +31,8 @@ jobs:
           python-version: "3.12"
       - name: Build weather synth
         run: python tools/build_weathersynth.py
+      - name: Install FFmpeg for texture bank packing
+        run: choco install ffmpeg -y --no-progress
       - name: Pack thunder and texture banks
         working-directory: native/weathersynth
         shell: bash
