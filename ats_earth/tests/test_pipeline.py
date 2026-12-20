@@ -8,6 +8,8 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
 import download_osm_roads  # noqa: E402
+import download_osm_places  # noqa: E402
+from pyproj import Transformer
 
 VALIDATOR = TOOLS / "validate_roads.py"
 
@@ -141,3 +143,21 @@ class TruckAccessAuditTests(unittest.TestCase):
         import audit_truck_access
         with self.assertRaises(ValueError):
             audit_truck_access.audit({"type": "Feature", "features": []})
+
+
+class PlaceConversionTests(unittest.TestCase):
+    def test_converts_nodes_and_centered_ways(self):
+        result = download_osm_places.convert({
+            "elements": [
+                {"type": "node", "id": 21, "lon": -71.4, "lat": 41.8,
+                 "tags": {"place": "city", "name": "Providence"}},
+                {"type": "way", "id": 22, "center": {"lon": -71.3, "lat": 41.9},
+                 "tags": {"place": "town", "name": "Example"}},
+                {"type": "relation", "id": 23, "tags": {"place": "village", "name": "No center"}},
+            ]
+        })
+        self.assertEqual(len(result["features"]), 2)
+        self.assertEqual(result["features"][0]["properties"]["name"], "Providence")
+        self.assertEqual(result["features"][1]["geometry"]["coordinates"], [-71.3, 41.9])
+        self.assertEqual(result["metadata"]["license"], "ODbL-1.0")
+        self.assertEqual(result["metadata"]["features_skipped_without_center"], 1)
