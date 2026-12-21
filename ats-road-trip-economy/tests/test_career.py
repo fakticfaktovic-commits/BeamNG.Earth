@@ -98,9 +98,9 @@ class CareerTests(unittest.TestCase):
         data["drivers"] = [{"name": "Alex", "skill": 1}, {"name": "Sam", "skill": 3}]
         data["branches"] = [{"name": "Hub", "region": "North"}]
         report = career.close_business_week(data, 2)
-        self.assertEqual(report, {"weeks": 2, "revenue": 5100,
-                                  "expenses": 2050, "net": 3050,
-                                  "driver_revenue": 4000, "driver_wages": 1400,
+        self.assertEqual(report, {"weeks": 2, "revenue": 5000,
+                                  "expenses": 2500, "net": 2500,
+                                  "driver_revenue": 4000, "driver_wages": 2000,
                                   "branch_revenue": 1000, "branch_costs": 500})
         self.assertEqual(data["business_funds"], 2500)
         self.assertEqual(data["weeks_operated"], 2)
