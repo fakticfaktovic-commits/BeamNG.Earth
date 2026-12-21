@@ -1,0 +1,10 @@
+Third-party reference and license notice
+
+The SII structure and baseline values in this file were checked against the public
+ATS Economy Equalizer repository by refskegg:
+https://github.com/refskegg/ATS-Economy-Equalizer
+Original template: Templates/car_economy_data.sii
+The upstream repository is distributed under GNU GPL v3. This adapted template
+retains its structure and non-payout settings; only the four payout values have
+been adjusted for this project. The upstream project is not affiliated with this
+mod. See LICENSE-GPL-3.0.txt for the license text.
