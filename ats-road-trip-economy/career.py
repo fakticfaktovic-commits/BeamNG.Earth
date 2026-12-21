@@ -169,7 +169,7 @@ def hire_driver(data: dict, name: str, skill: int = 1) -> int:
     if data["business_funds"] < cost:
         raise ValueError(f"Not enough business funds: need {cost}, have {data['business_funds']}.")
     data["business_funds"] -= cost
-    data["drivers"].append({"name": name, "skill": skill})
+    data["drivers"].append({"name": name, "skill": skill, "experience_weeks": 0})
     return cost
 
 
