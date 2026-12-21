@@ -33,16 +33,17 @@ python career.py complete --miles 120 --stars 5 --dispatch
 python career.py company-name --name "Northern Star Transport"
 python career.py fleet-buy --count 1
 python career.py branch-open --name "Vilnius Hub" --region "Baltics"
-python career.py driver-hire --name "Alex"
+python career.py driver-hire --name "Alex" --skill 3
 python career.py week-close --weeks 1
 ```
 
 - Deliveries earn XP and business credits. Distance, quality, damage and Dispatch affect rewards.
 - Fleet vehicles cost 2,500 credits for the first additional vehicle, with each later vehicle costing 2,500 more than the previous one.
 - Opening a branch costs 8,000 credits; each additional branch costs 3,000 more. Duplicate branch names are rejected.
-- Hiring a driver costs 5,000 credits; each later hire costs 2,500 more. Duplicate driver names are rejected.
-- Closing a business week simulates company operations: each driver generates 950 credits revenue and 450 credits wages per week; each branch generates 500 credits revenue and 250 credits operating costs. This is a simple game-economy simulation, not ATS activity.
-- Existing version 1 and 2 saves are upgraded to version 3 while retaining existing career progress and funds.
+- Hiring a driver costs 5,000 credits; each later hire costs 2,500 more. Skill adds 1,000 credits per level above 1. Choose skill 1 (rookie) through 5 (expert); duplicate names are rejected.
+- Driver weekly revenue scales from 850 credits at skill 1 to 1,450 at skill 5; salary scales from 400 to 800 credits. Better drivers earn more but also cost more to employ.
+- Each branch generates 500 credits revenue and 250 credits operating costs per week. Weekly reports separate driver and branch income/expenses. This is a simple game-economy simulation, not ATS activity.
+- Existing version 1, 2 and 3 saves are upgraded to version 4. Existing drivers are retained as skill-1 rookies.
 
 ## Tests
 ```bash
