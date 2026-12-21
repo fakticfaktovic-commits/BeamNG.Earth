@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 
 SAVE = Path(__file__).with_name("career.json")
-VERSION = 3
+VERSION = 4
 
 
 def xp_to_next(level: int) -> int:
@@ -43,13 +43,18 @@ def load() -> dict:
         return new_career()
     data = json.loads(SAVE.read_text(encoding="utf-8"))
     version = data.get("version")
-    if version not in (1, 2, VERSION):
+    if version not in (1, 2, 3, VERSION):
         raise SystemExit("Unsupported career save version.")
     if version == 1:
         data.update({"business_funds": 0, "fleet_vehicles": 1})
     if version < 3:
         data.update({"company_name": "Road Trip Transport", "branches": [],
-                     "drivers": [], "weeks_operated": 0, "version": VERSION})
+                     "drivers": [], "weeks_operated": 0})
+    data["drivers"] = [
+        {"name": d["name"], "skill": max(1, min(5, int(d.get("skill", 1))))}
+        for d in data.get("drivers", [])
+    ]
+    data["version"] = VERSION
     return data
 
 
@@ -139,30 +144,49 @@ def driver_hire_cost(driver_count: int) -> int:
     return 5000 + 2500 * driver_count
 
 
-def hire_driver(data: dict, name: str) -> int:
+def driver_weekly_revenue(skill: int) -> int:
+    if skill not in range(1, 6):
+        raise ValueError("Driver skill must be between 1 and 5.")
+    return 700 + 150 * skill
+
+
+def driver_weekly_salary(skill: int) -> int:
+    if skill not in range(1, 6):
+        raise ValueError("Driver skill must be between 1 and 5.")
+    return 300 + 100 * skill
+
+
+def hire_driver(data: dict, name: str, skill: int = 1) -> int:
     name = " ".join(name.split())
     if not name or len(name) > 40:
         raise ValueError("Driver name must contain 1–40 characters.")
+    if skill not in range(1, 6):
+        raise ValueError("Driver skill must be between 1 and 5.")
     if any(d["name"].casefold() == name.casefold() for d in data["drivers"]):
         raise ValueError("A driver with that name is already hired.")
-    cost = driver_hire_cost(len(data["drivers"]))
+    cost = driver_hire_cost(len(data["drivers"])) + 1000 * (skill - 1)
     if data["business_funds"] < cost:
         raise ValueError(f"Not enough business funds: need {cost}, have {data['business_funds']}.")
     data["business_funds"] -= cost
-    data["drivers"].append({"name": name})
+    data["drivers"].append({"name": name, "skill": skill})
     return cost
 
 
 def close_business_week(data: dict, weeks: int = 1) -> dict:
     if weeks < 1 or weeks > 520:
         raise ValueError("Weeks must be between 1 and 520.")
-    drivers, branches = len(data["drivers"]), len(data["branches"])
-    revenue = weeks * (drivers * 950 + branches * 500)
-    expenses = weeks * (drivers * 450 + branches * 250)
+    driver_revenue = sum(driver_weekly_revenue(d.get("skill", 1)) for d in data["drivers"])
+    driver_wages = sum(driver_weekly_salary(d.get("skill", 1)) for d in data["drivers"])
+    branch_revenue = len(data["branches"]) * 500
+    branch_costs = len(data["branches"]) * 250
+    revenue = weeks * (driver_revenue + branch_revenue)
+    expenses = weeks * (driver_wages + branch_costs)
     net = revenue - expenses
     data["business_funds"] += net
     data["weeks_operated"] += weeks
-    return {"weeks": weeks, "revenue": revenue, "expenses": expenses, "net": net}
+    return {"weeks": weeks, "revenue": revenue, "expenses": expenses, "net": net,
+            "driver_revenue": weeks * driver_revenue, "driver_wages": weeks * driver_wages,
+            "branch_revenue": weeks * branch_revenue, "branch_costs": weeks * branch_costs}
 
 
 def payout_progression_bonus(level: int) -> float:
@@ -187,7 +211,10 @@ def status(data: dict) -> None:
     for branch in data["branches"]:
         print(f"  Branch: {branch['name']} — {branch['region']}")
     for driver in data["drivers"]:
-        print(f"  Driver: {driver['name']}")
+        skill = driver.get("skill", 1)
+        print(f"  Driver: {driver['name']} | Skill {skill}/5 | "
+              f"Weekly salary {driver_weekly_salary(skill)} | "
+              f"Weekly revenue {driver_weekly_revenue(skill)}")
 
 
 def main() -> None:
@@ -208,6 +235,8 @@ def main() -> None:
     branch.add_argument("--region", required=True)
     driver = sub.add_parser("driver-hire")
     driver.add_argument("--name", required=True)
+    driver.add_argument("--skill", type=int, choices=range(1, 6), default=1,
+                        help="Driver skill from 1 (rookie) to 5 (expert)")
     week = sub.add_parser("week-close")
     week.add_argument("--weeks", type=int, default=1)
     args = parser.parse_args()
@@ -226,12 +255,15 @@ def main() -> None:
             cost = open_branch(data, args.name, args.region)
             message = f"Opened branch {args.name} in {args.region} for {cost} credits."
         elif args.command == "driver-hire":
-            cost = hire_driver(data, args.name)
-            message = f"Hired {args.name} for {cost} credits."
+            cost = hire_driver(data, args.name, args.skill)
+            message = f"Hired {args.name} (skill {args.skill}/5) for {cost} credits."
         elif args.command == "week-close":
             report = close_business_week(data, args.weeks)
             message = (f"Closed {report['weeks']} week(s): revenue {report['revenue']}, "
-                       f"expenses {report['expenses']}, net +{report['net']} credits.")
+                       f"expenses {report['expenses']}, net +{report['net']} credits. "
+                       f"Drivers: {report['driver_revenue']} revenue / "
+                       f"{report['driver_wages']} wages; branches: "
+                       f"{report['branch_revenue']} revenue / {report['branch_costs']} costs.")
         else:
             gained_xp = delivery_xp(args.miles, args.stars, args.dispatch, args.damaged)
             income = business_income(args.miles, args.stars, args.dispatch, args.damaged)
