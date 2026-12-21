@@ -130,6 +130,21 @@ class CareerTests(unittest.TestCase):
         self.assertEqual(report["promotions"], [])
         self.assertEqual(data["drivers"][0]["skill"], 5)
 
+    def test_only_drivers_with_available_fleet_vehicles_operate(self):
+        data = career.new_career()
+        data["business_funds"] = 0
+        data["drivers"] = [
+            {"name": "Alex", "skill": 1, "experience_weeks": 9},
+            {"name": "Sam", "skill": 3, "experience_weeks": 0},
+        ]
+        report = career.close_business_week(data)
+        self.assertEqual(report["active_drivers"], 1)
+        self.assertEqual(report["idle_drivers"], 1)
+        self.assertEqual(report["driver_revenue"], 850)
+        self.assertEqual(report["driver_wages"], 400)
+        self.assertEqual(report["promotions"], [{"name": "Alex", "skill": 2}])
+        self.assertEqual(data["drivers"][1]["experience_weeks"], 0)
+
     def test_weekly_company_finances(self):
         data = career.new_career()
         data["drivers"] = [{"name": "Alex", "skill": 1}, {"name": "Sam", "skill": 3}]
