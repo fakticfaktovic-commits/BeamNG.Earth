@@ -1,0 +1,4 @@
+{
+  "schema_version": 1,
+  "description": "Intentionally empty until ATS 1.62 car_economy_data.sii is inspected. Add only verified Road Trip-specific numeric keys."
+}
