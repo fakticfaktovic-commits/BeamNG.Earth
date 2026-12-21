@@ -22,43 +22,72 @@ class CareerTests(unittest.TestCase):
         self.assertGreater(perfect, long)
 
     def test_damage_reduces_xp(self):
-        clean = career.delivery_xp(120, 5, False, False)
-        damaged = career.delivery_xp(120, 5, False, True)
-        self.assertLess(damaged, clean)
+        self.assertLess(career.delivery_xp(120, 5, False, True),
+                        career.delivery_xp(120, 5, False, False))
 
     def test_payout_bonus_is_soft_capped(self):
-        low = career.payout_progression_bonus(1)
+        self.assertEqual(career.payout_progression_bonus(1), 0)
         high = career.payout_progression_bonus(100000)
-        self.assertEqual(low, 0)
         self.assertLess(high, 0.20)
         self.assertGreater(high, 0.199)
 
     def test_business_income_rewards_distance_quality_and_dispatch(self):
         short = career.business_income(40, 3, False, False)
         long = career.business_income(400, 3, False, False)
-        perfect = career.business_income(400, 5, False, False)
-        dispatch = career.business_income(400, 3, True, False)
         self.assertGreater(long, short)
-        self.assertGreater(perfect, long)
-        self.assertGreater(dispatch, long)
+        self.assertGreater(career.business_income(400, 5, False, False), long)
+        self.assertGreater(career.business_income(400, 3, True, False), long)
 
     def test_damage_reduces_business_income(self):
-        clean = career.business_income(120, 5, False, False)
-        damaged = career.business_income(120, 5, False, True)
-        self.assertLess(damaged, clean)
+        self.assertLess(career.business_income(120, 5, False, True),
+                        career.business_income(120, 5, False, False))
 
-    def test_fleet_purchase_cost_scales(self):
-        self.assertEqual(career.fleet_purchase_cost(1, 1), 2500)
-        self.assertEqual(career.fleet_purchase_cost(1, 2), 7500)
-
-    def test_fleet_purchase_requires_funds(self):
+    def test_fleet_purchase(self):
         data = career.new_career()
+        self.assertEqual(career.fleet_purchase_cost(1, 2), 7500)
         with self.assertRaises(ValueError):
             career.buy_vehicles(data, 1)
         data["business_funds"] = 2500
         self.assertEqual(career.buy_vehicles(data, 1), 2500)
         self.assertEqual(data["fleet_vehicles"], 2)
+
+    def test_company_name_validation(self):
+        data = career.new_career()
+        career.rename_company(data, "  Northern   Star  ")
+        self.assertEqual(data["company_name"], "Northern Star")
+        for invalid in ("", " " * 3, "x" * 49):
+            with self.assertRaises(ValueError):
+                career.rename_company(data, invalid)
+
+    def test_branch_purchase_and_duplicate_protection(self):
+        data = career.new_career()
+        data["business_funds"] = 8000
+        self.assertEqual(career.open_branch(data, "Vilnius Hub", "Baltics"), 8000)
         self.assertEqual(data["business_funds"], 0)
+        with self.assertRaises(ValueError):
+            career.open_branch(data, "vilnius hub", "Lithuania")
+        self.assertEqual(career.branch_open_cost(1), 11000)
+
+    def test_driver_hiring_and_duplicate_protection(self):
+        data = career.new_career()
+        data["business_funds"] = 5000
+        self.assertEqual(career.hire_driver(data, "Alex"), 5000)
+        self.assertEqual(len(data["drivers"]), 1)
+        with self.assertRaises(ValueError):
+            career.hire_driver(data, " alex ")
+        self.assertEqual(career.driver_hire_cost(1), 7500)
+
+    def test_weekly_company_finances(self):
+        data = career.new_career()
+        data["drivers"] = [{"name": "Alex"}, {"name": "Sam"}]
+        data["branches"] = [{"name": "Hub", "region": "North"}]
+        report = career.close_business_week(data, 2)
+        self.assertEqual(report, {"weeks": 2, "revenue": 4800,
+                                  "expenses": 2300, "net": 2500})
+        self.assertEqual(data["business_funds"], 2500)
+        self.assertEqual(data["weeks_operated"], 2)
+        with self.assertRaises(ValueError):
+            career.close_business_week(data, 0)
 
     def test_negative_or_nonfinite_distance_is_rejected(self):
         for distance in (-1, float("inf"), float("nan")):
