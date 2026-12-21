@@ -1,0 +1,100 @@
+SiiNunit
+{
+car_economy_data : car.economy
+{
+    quick_job_revenue_fixed: 168
+    quick_job_revenue_coef_per_km: 2.4
+    dispatch_job_revenue_fixed: 168
+    dispatch_job_revenue_coef_per_km: 2.88
+
+    reward_bonus_valuable: 0.15
+    reward_bonus_fragile: 0.15
+    reward_bonus_express: 0.15
+
+    reward_bonus_delivery_streak[]: (2, 0.01)
+    reward_bonus_delivery_streak[]: (5, 0.03)
+    reward_bonus_delivery_streak[]: (10, 0.05)
+    reward_bonus_delivery_streak[]: (20, 0.1)
+
+    courier_tier_rating[]: 0
+    courier_tier_rating[]: 2.6
+    courier_tier_rating[]: 3.6
+    courier_tier_rating[]: 4.6
+
+    courier_tier_reward_bonus[]: 0
+    courier_tier_reward_bonus[]: 0.1
+    courier_tier_reward_bonus[]: 0.2
+    courier_tier_reward_bonus[]: 0.3
+
+    courier_tier_max_distance[]: 450
+    courier_tier_max_distance[]: 630
+    courier_tier_max_distance[]: 765
+    courier_tier_max_distance[]: 900
+
+    courier_tier_cargo_access[]: "cstandard"
+    courier_tier_cargo_access[]: "cexpress"
+    courier_tier_cargo_access[]: "rt_fragile"
+    courier_tier_cargo_access[]: "rt_highvalue"
+
+    abandoned_job_fine: 4000
+
+    simulation_avg_speed: 80.0
+    maximum_driving_time: 840
+    sleeping_time: 600
+    delivery_window[]: 400
+    delivery_window[]: 250
+    delivery_window[]: 90
+
+    delivery_time_buffer_limit[]: 20
+    delivery_time_buffer_limit[]: 10
+    delivery_time_buffer_limit[]: 0
+
+    rating_bonus_no_prio[]: 0.2
+    rating_bonus_no_prio[]: 1.0
+    rating_bonus_no_prio[]: 1.5
+
+    rating_bonus_with_prio[]: 0.0
+    rating_bonus_with_prio[]: 1.5
+    rating_bonus_with_prio[]: 2.0
+
+    reward_customer_bonus_no_prio[]: -0.2
+    reward_customer_bonus_no_prio[]: 0.0
+    reward_customer_bonus_no_prio[]: 0.1
+
+    reward_customer_bonus_with_prio[]: -0.5
+    reward_customer_bonus_with_prio[]: 0.0
+    reward_customer_bonus_with_prio[]: 0.2
+
+    normal_cargo_damage_limits: (8.0, 50.0)
+    fragile_cargo_damage_limits: (4.0, 40.0)
+    normal_cargo_car_damage_limits: (8.0, 50.0)
+    valuable_cargo_car_damage_limits: (4.0, 40.0)
+
+    customer_time_notes_negative[]: "@@cjob_default_negative_note_time@@"
+    customer_time_notes_neutral[]: "@@cjob_default_neutral_note_time@@"
+    customer_time_notes_positive[]: "@@cjob_default_positive_note_time@@"
+
+    customer_cargo_notes_negative[]: "@@cjob_default_negative_note_cargo@@"
+    customer_cargo_notes_negative[]: "@@cjob_default_negative_note_cargo_1@@"
+    customer_cargo_notes_neutral[]: "@@cjob_default_neutral_note_cargo@@"
+    customer_cargo_notes_positive[]: "@@cjob_default_positive_note_cargo@@"
+
+    customer_vehicle_notes_negative[]: "@@cjob_default_negative_note_vehicle@@"
+    customer_vehicle_notes_neutral[]: "@@cjob_default_neutral_note_vehicle@@"
+    customer_vehicle_notes_positive[]: "@@cjob_default_positive_note_vehicle@@"
+
+    reward_color[]: (1.00, 0.78, 0.05)
+    reward_color[]: (0.29, 0.51, 0.89)
+    reward_color[]: (0.57, 1.00, 0.45)
+    reward_color[]: (0.34, 0.29, 0.92)
+    reward_color[]: (1.00, 0.25, 0.20)
+    reward_color[]: (1.00, 0.00, 0.00)
+
+    reward_name[]: "@@cjob_rating_0@@"
+    reward_name[]: "@@cjob_rating_1@@"
+    reward_name[]: "@@cjob_rating_2@@"
+    reward_name[]: "@@cjob_rating_3@@"
+    reward_name[]: "@@cjob_rating_4@@"
+    reward_name[]: "@@cjob_rating_5@@"
+}
+}
