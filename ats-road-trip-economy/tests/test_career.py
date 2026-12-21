@@ -72,7 +72,7 @@ class CareerTests(unittest.TestCase):
         data = career.new_career()
         data["business_funds"] = 5000
         self.assertEqual(career.hire_driver(data, "Alex"), 5000)
-        self.assertEqual(data["drivers"][0], {"name": "Alex", "skill": 1})
+        self.assertEqual(data["drivers"][0], {"name": "Alex", "skill": 1, "experience_weeks": 0})
         self.assertEqual(len(data["drivers"]), 1)
         with self.assertRaises(ValueError):
             career.hire_driver(data, " alex ")
@@ -86,7 +86,7 @@ class CareerTests(unittest.TestCase):
         data = career.new_career()
         data["business_funds"] = 10000
         self.assertEqual(career.hire_driver(data, "Expert", 5), 9000)
-        self.assertEqual(data["drivers"], [{"name": "Expert", "skill": 5}])
+        self.assertEqual(data["drivers"], [{"name": "Expert", "skill": 5, "experience_weeks": 0}])
         for invalid in (0, 6):
             with self.assertRaises(ValueError):
                 career.hire_driver(data, "Invalid", invalid)
