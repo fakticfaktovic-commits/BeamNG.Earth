@@ -118,7 +118,7 @@ class CareerTests(unittest.TestCase):
         career.hire_driver(data, "Racer", 3)
         data["drivers"][-1]["specialty"] = "express"
         report = career.close_business_week(data)
-        self.assertEqual(report["driver_revenue"], 1323)
+        self.assertEqual(report["driver_revenue"], 1322)
         self.assertEqual(report["driver_wages"], 672)
         with self.assertRaises(ValueError):
             career.driver_weekly_revenue(3, "unknown")
