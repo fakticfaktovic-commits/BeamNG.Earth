@@ -4,60 +4,41 @@ An ATS 1.62-focused project for a separate, endlessly progressing Road Trip care
 
 ## Scope
 - Road Trip Car Mode only: Quick Jobs and Dispatch Market.
-- Driver-on-demand / passenger-car delivery career.
-- No edits to truck freight, trailers, or car-carrier jobs.
-- Infinite career levels with prestige titles every 100 levels.
-- Conservative, diminishing progression bonus; no runaway exponential payouts.
+- Passenger-car courier jobs only; no truck freight, trailers, or car-carrier jobs.
+- Infinite companion career levels with prestige titles every 100 levels.
+- Moderate +20% base payout tuning for Road Trip courier jobs.
 
-## Current status
-**Prototype foundation + first economy build pipeline. Not yet a release-ready \`.scs\` mod.**
+## Current implementation
+- \`templates/car_economy_data.sii\`: bundled Road Trip economy definition template. Its structure and baseline values were checked against the public ATS Economy Equalizer project (GPL-3.0); see \`templates/NOTICE.txt\` and \`templates/LICENSE-GPL-3.0.txt\`.
+- \`config/economy_overrides.json\`: raises only the four verified Road Trip payout fields by 20%:
+  - \`quick_job_revenue_fixed\`
+  - \`quick_job_revenue_coef_per_km\`
+  - \`dispatch_job_revenue_fixed\`
+  - \`dispatch_job_revenue_coef_per_km\`
+- \`tools/build_mod.py\`: applies only explicit configured fields and packages a Road Trip-only \`.scs\` archive. It uses the bundled template by default, so no files need to be uploaded.
+- The builder fails closed if any configured key is missing or duplicated.
 
-Road Trip has a dedicated \`def/car_economy_data.sii\` definition file. The builder now targets only that file and creates a small \`.scs\` archive containing the Road Trip economy override and manifest. It never writes to the truck economy definition.
+The +20% is a flat base compensation adjustment; native Courier Rating, delivery streaks, customer satisfaction and job-type bonuses remain intact. This is separate from the independent infinite-level companion tracker.
 
-The override list is intentionally empty until the exact ATS 1.62 file is inspected. The builder fails closed if a configured key is absent or duplicated; it does not invent SII attributes or silently produce a misleading package.
-
-SCS documents native Road Trip progression through Courier Rating, customer reviews and Perfect Delivery Streak. The independent XP/level system remains a companion feature; it is not represented as native ATS XP or money.
+## Build the mod
+From this directory:
+\`\`\`bash
+python tools/build_mod.py --output American_Dream_Road_Trip_Empire.scs
+\`\`\`
+The resulting archive contains only \`manifest.sii\` and \`def/car_economy_data.sii\`. Place it in the ATS mod folder and enable it in Mod Manager. Back up the profile or test on a separate profile first.
 
 ## Career companion
-Run:
-\`\`\`
+\`\`\`bash
 python career.py status
 python career.py complete --miles 120 --stars 5 --dispatch
 \`\`\`
-The companion stores progress in \`career.json\` next to the script. It does not modify the ATS profile or claim to award in-game money/XP.
+The companion stores progress in \`career.json\` next to the script. It does not modify the ATS profile or award native in-game XP/money.
 
-## Build the economy package (after extracting the game definition)
-\`\`\`
-python tools/build_mod.py --input path/to/car_economy_data.sii --output American_Dream_Road_Trip_Empire.scs
-\`\`\`
-
-Only after the exact 1.62 file has been inspected, add verified numeric keys to \`config/economy_overrides.json\` under \`multipliers\`, for example:
-\`\`\`json
-{
-  "schema_version": 1,
-  "multipliers": {
-    "VERIFIED_ROAD_TRIP_KEY": 1.25
-  }
-}
-\`\`\`
-The example key is a placeholder, not a real ATS attribute. Do not use it as-is.
-
-Run tests:
-\`\`\`
+## Tests
+\`\`\`bash
 python -m unittest discover -s tests -v
 \`\`\`
+GitHub Actions runs the unit tests on pushes and pull requests.
 
-## Next integration steps
-1. Inspect ATS 1.62 \`def/car_economy_data.sii\` and identify the real payout controls.
-2. Determine whether the Ford and RAM/Dodge DLCs share the same Road Trip economy definition or need separate scoped overrides.
-3. Set conservative payout multipliers and validate the resulting ranges.
-4. Build and validate the \`.scs\` archive, then test on a backup profile.
-5. Keep the companion career tracker optional and separate from native Courier Rating.
-
-## Balance targets
-- Standard passenger-car delivery: about +25% baseline.
-- Long-distance: about +30%.
-- Urgent / high-value / demanding deliveries: about +35–40%.
-- Progression bonus grows slowly and has a soft cap, while XP and level continue forever.
-
-Re-check definitions after game/DLC updates.
+## Important validation note
+The economy field names and baseline values were cross-checked against a public ATS 1.62-compatible Road Trip economy implementation and its bundled template. This project has not yet been launched inside ATS 1.62, so in-game load behavior and exact displayed payout changes remain unverified. If SCS changes the definition in a later patch, re-check the template before rebuilding.
