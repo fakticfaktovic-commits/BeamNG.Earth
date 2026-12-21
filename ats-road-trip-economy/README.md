@@ -43,8 +43,10 @@ python career.py week-close --weeks 1
 - Hiring a driver costs 5,000 credits; each later hire costs 2,500 more. Skill adds 1,000 credits per level above 1. Choose skill 1 (rookie) through 5 (expert); duplicate names are rejected.
 - Driver weekly revenue scales from 850 credits at skill 1 to 1,450 at skill 5; salary scales from 400 to 800 credits. Better drivers earn more but also cost more to employ.
 - Drivers gain experience while the company operates: after every 10 working weeks, a driver gains one skill level, up to level 5. Their higher revenue and salary apply from the following week. The status report shows weeks remaining to promotion.
+- Each driver can have a specialty: `balanced` (standard rates), `careful` (+8% revenue, +5% salary), `efficient` (−15% salary at standard revenue), or `express` (+15% revenue, +12% salary). Choose one when hiring with `--specialty`; existing saves default to `balanced`.
+- Example: `python career.py driver-hire --name "Morgan" --skill 3 --specialty careful`. Specialties affect only the offline company simulation.
 - Each branch generates 500 credits revenue and 250 credits operating costs per week. Weekly reports separate driver and branch income/expenses and announce promotions. This is a simple game-economy simulation, not ATS activity.
-- Existing version 1–4 saves are upgraded to version 5. Existing drivers are retained with their skill; old records start with zero training weeks.
+- Existing version 1–5 saves are upgraded to version 6. Existing drivers are retained; old records default to balanced specialty.
 
 ## Tests
 ```bash
