@@ -208,15 +208,16 @@ def close_business_week(data: dict, weeks: int = 1) -> dict:
                     promotions.append({"name": driver["name"], "skill": skill + 1})
     branch_revenue = len(data["branches"]) * 500 * weeks
     branch_costs = len(data["branches"]) * 250 * weeks
+    fleet_maintenance = data.get("fleet_vehicles", 1) * 75 * weeks
     revenue = driver_revenue + branch_revenue
-    expenses = driver_wages + branch_costs
+    expenses = driver_wages + branch_costs + fleet_maintenance
     net = revenue - expenses
     data["business_funds"] += net
     data["weeks_operated"] += weeks
     return {"weeks": weeks, "revenue": revenue, "expenses": expenses, "net": net,
             "driver_revenue": driver_revenue, "driver_wages": driver_wages,
             "branch_revenue": branch_revenue, "branch_costs": branch_costs,
-            "promotions": promotions}
+            "fleet_maintenance": fleet_maintenance, "promotions": promotions}
 
 
 def payout_progression_bonus(level: int) -> float:
@@ -300,7 +301,8 @@ def main() -> None:
                        f"expenses {report['expenses']}, net +{report['net']} credits. "
                        f"Drivers: {report['driver_revenue']} revenue / "
                        f"{report['driver_wages']} wages; branches: "
-                       f"{report['branch_revenue']} revenue / {report['branch_costs']} costs.")
+                       f"{report['branch_revenue']} revenue / {report['branch_costs']} costs; "
+                       f"fleet maintenance {report['fleet_maintenance']}.")
             if report["promotions"]:
                 promoted = ", ".join(f"{p['name']} → skill {p['skill']}" for p in report["promotions"])
                 message += f" Promotions: {promoted}."
