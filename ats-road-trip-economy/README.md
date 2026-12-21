@@ -45,7 +45,7 @@ python career.py week-close --weeks 1
 - Drivers gain experience while the company operates: after every 10 working weeks, a driver gains one skill level, up to level 5. Their higher revenue and salary apply from the following week. The status report shows weeks remaining to promotion.
 - Each driver can have a specialty: `balanced` (standard rates), `careful` (+8% revenue, +5% salary), `efficient` (−15% salary at standard revenue), or `express` (+15% revenue, +12% salary). Choose one when hiring with `--specialty`; existing saves default to `balanced`.
 - Example: `python career.py driver-hire --name "Morgan" --skill 3 --specialty careful`. Specialties affect only the offline company simulation.
-- Each branch generates 500 credits revenue and 250 credits operating costs per week. Weekly reports separate driver and branch income/expenses and announce promotions. This is a simple game-economy simulation, not ATS activity.
+- Each branch generates 500 credits revenue and 250 credits operating costs per week. Each fleet vehicle, including the initial vehicle, costs 75 credits per week to maintain. Weekly reports separate driver wages, branch costs and fleet maintenance; an oversized fleet can therefore run at a loss until it has enough work. This is a simple companion economy simulation, not ATS activity.
 - Existing version 1–5 saves are upgraded to version 6. Existing drivers are retained; old records default to balanced specialty.
 
 ## Tests
