@@ -72,7 +72,8 @@ class CareerTests(unittest.TestCase):
         data = career.new_career()
         data["business_funds"] = 5000
         self.assertEqual(career.hire_driver(data, "Alex"), 5000)
-        self.assertEqual(data["drivers"][0], {"name": "Alex", "skill": 1, "experience_weeks": 0})
+        self.assertEqual(data["drivers"][0], {"name": "Alex", "skill": 1,
+                                              "experience_weeks": 0, "specialty": "balanced"})
         self.assertEqual(len(data["drivers"]), 1)
         with self.assertRaises(ValueError):
             career.hire_driver(data, " alex ")
@@ -105,6 +106,23 @@ class CareerTests(unittest.TestCase):
         self.assertEqual(data["drivers"][0]["skill"], 2)
         self.assertEqual(data["drivers"][0]["experience_weeks"], 0)
 
+    def test_driver_specialties_change_company_economics(self):
+        self.assertGreater(career.driver_weekly_revenue(3, "careful"),
+                           career.driver_weekly_revenue(3, "balanced"))
+        self.assertLess(career.driver_weekly_salary(3, "efficient"),
+                        career.driver_weekly_salary(3, "balanced"))
+        self.assertGreater(career.driver_weekly_revenue(3, "express"),
+                           career.driver_weekly_revenue(3, "careful"))
+        data = career.new_career()
+        data["business_funds"] = 5000
+        career.hire_driver(data, "Racer", 3)
+        data["drivers"][-1]["specialty"] = "express"
+        report = career.close_business_week(data)
+        self.assertEqual(report["driver_revenue"], 1323)
+        self.assertEqual(report["driver_wages"], 672)
+        with self.assertRaises(ValueError):
+            career.driver_weekly_revenue(3, "unknown")
+
     def test_driver_skill_caps_at_five(self):
         data = career.new_career()
         data["drivers"] = [{"name": "Expert", "skill": 5, "experience_weeks": 9}]
@@ -120,7 +138,8 @@ class CareerTests(unittest.TestCase):
         self.assertEqual(report, {"weeks": 2, "revenue": 5000,
                                   "expenses": 2500, "net": 2500,
                                   "driver_revenue": 4000, "driver_wages": 2000,
-                                  "branch_revenue": 1000, "branch_costs": 500})
+                                  "branch_revenue": 1000, "branch_costs": 500,
+                                  "promotions": []})
         self.assertEqual(data["business_funds"], 2500)
         self.assertEqual(data["weeks_operated"], 2)
         with self.assertRaises(ValueError):
