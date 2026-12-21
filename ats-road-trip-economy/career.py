@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 
 SAVE = Path(__file__).with_name("career.json")
-VERSION = 4
+VERSION = 5
 
 
 def xp_to_next(level: int) -> int:
@@ -51,7 +51,8 @@ def load() -> dict:
         data.update({"company_name": "Road Trip Transport", "branches": [],
                      "drivers": [], "weeks_operated": 0})
     data["drivers"] = [
-        {"name": d["name"], "skill": max(1, min(5, int(d.get("skill", 1))))}
+        {"name": d["name"], "skill": max(1, min(5, int(d.get("skill", 1)))),
+         "experience_weeks": max(0, int(d.get("experience_weeks", 0)))}
         for d in data.get("drivers", [])
     ]
     data["version"] = VERSION
@@ -175,18 +176,30 @@ def hire_driver(data: dict, name: str, skill: int = 1) -> int:
 def close_business_week(data: dict, weeks: int = 1) -> dict:
     if weeks < 1 or weeks > 520:
         raise ValueError("Weeks must be between 1 and 520.")
-    driver_revenue = sum(driver_weekly_revenue(d.get("skill", 1)) for d in data["drivers"])
-    driver_wages = sum(driver_weekly_salary(d.get("skill", 1)) for d in data["drivers"])
-    branch_revenue = len(data["branches"]) * 500
-    branch_costs = len(data["branches"]) * 250
-    revenue = weeks * (driver_revenue + branch_revenue)
-    expenses = weeks * (driver_wages + branch_costs)
+    driver_revenue = driver_wages = 0
+    promotions = []
+    for _ in range(weeks):
+        for driver in data["drivers"]:
+            skill = driver.get("skill", 1)
+            driver_revenue += driver_weekly_revenue(skill)
+            driver_wages += driver_weekly_salary(skill)
+            if skill < 5:
+                driver["experience_weeks"] = driver.get("experience_weeks", 0) + 1
+                if driver["experience_weeks"] >= 10:
+                    driver["experience_weeks"] = 0
+                    driver["skill"] = skill + 1
+                    promotions.append({"name": driver["name"], "skill": skill + 1})
+    branch_revenue = len(data["branches"]) * 500 * weeks
+    branch_costs = len(data["branches"]) * 250 * weeks
+    revenue = driver_revenue + branch_revenue
+    expenses = driver_wages + branch_costs
     net = revenue - expenses
     data["business_funds"] += net
     data["weeks_operated"] += weeks
     return {"weeks": weeks, "revenue": revenue, "expenses": expenses, "net": net,
-            "driver_revenue": weeks * driver_revenue, "driver_wages": weeks * driver_wages,
-            "branch_revenue": weeks * branch_revenue, "branch_costs": weeks * branch_costs}
+            "driver_revenue": driver_revenue, "driver_wages": driver_wages,
+            "branch_revenue": branch_revenue, "branch_costs": branch_costs,
+            "promotions": promotions}
 
 
 def payout_progression_bonus(level: int) -> float:
@@ -212,9 +225,11 @@ def status(data: dict) -> None:
         print(f"  Branch: {branch['name']} — {branch['region']}")
     for driver in data["drivers"]:
         skill = driver.get("skill", 1)
+        experience = driver.get("experience_weeks", 0)
+        progress = f" | Promotion in {10 - experience} week(s)" if skill < 5 else " | Max skill"
         print(f"  Driver: {driver['name']} | Skill {skill}/5 | "
               f"Weekly salary {driver_weekly_salary(skill)} | "
-              f"Weekly revenue {driver_weekly_revenue(skill)}")
+              f"Weekly revenue {driver_weekly_revenue(skill)}{progress}")
 
 
 def main() -> None:
@@ -264,6 +279,9 @@ def main() -> None:
                        f"Drivers: {report['driver_revenue']} revenue / "
                        f"{report['driver_wages']} wages; branches: "
                        f"{report['branch_revenue']} revenue / {report['branch_costs']} costs.")
+            if report["promotions"]:
+                promoted = ", ".join(f"{p['name']} → skill {p['skill']}" for p in report["promotions"])
+                message += f" Promotions: {promoted}."
         else:
             gained_xp = delivery_xp(args.miles, args.stars, args.dispatch, args.damaged)
             income = business_income(args.miles, args.stars, args.dispatch, args.damaged)
