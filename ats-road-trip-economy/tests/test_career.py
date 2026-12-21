@@ -2,7 +2,8 @@ import importlib.util
 import unittest
 from pathlib import Path
 
-SPEC = importlib.util.spec_from_file_location("career", Path(__file__).with_name("career.py"))
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("career", ROOT / "career.py")
 career = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(career)
 
