@@ -43,7 +43,7 @@ def load() -> dict:
         return new_career()
     data = json.loads(SAVE.read_text(encoding="utf-8"))
     version = data.get("version")
-    if version not in (1, 2, 3, VERSION):
+    if version not in range(1, VERSION + 1):
         raise SystemExit("Unsupported career save version.")
     if version == 1:
         data.update({"business_funds": 0, "fleet_vehicles": 1})
