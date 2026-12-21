@@ -93,6 +93,25 @@ class CareerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 career.driver_weekly_salary(invalid)
 
+    def test_drivers_gain_skill_after_ten_operating_weeks(self):
+        data = career.new_career()
+        data["drivers"] = [{"name": "Alex", "skill": 1, "experience_weeks": 0}]
+        report = career.close_business_week(data, 9)
+        self.assertEqual(report["promotions"], [])
+        self.assertEqual(data["drivers"][0]["skill"], 1)
+        self.assertEqual(data["drivers"][0]["experience_weeks"], 9)
+        report = career.close_business_week(data, 1)
+        self.assertEqual(report["promotions"], [{"name": "Alex", "skill": 2}])
+        self.assertEqual(data["drivers"][0]["skill"], 2)
+        self.assertEqual(data["drivers"][0]["experience_weeks"], 0)
+
+    def test_driver_skill_caps_at_five(self):
+        data = career.new_career()
+        data["drivers"] = [{"name": "Expert", "skill": 5, "experience_weeks": 9}]
+        report = career.close_business_week(data, 3)
+        self.assertEqual(report["promotions"], [])
+        self.assertEqual(data["drivers"][0]["skill"], 5)
+
     def test_weekly_company_finances(self):
         data = career.new_career()
         data["drivers"] = [{"name": "Alex", "skill": 1}, {"name": "Sam", "skill": 3}]
