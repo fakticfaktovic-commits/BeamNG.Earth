@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Build a narrowly scoped ATS Road Trip economy .scs from extracted game data.
-
-The builder never invents SII attributes: it only modifies keys explicitly
-listed in the JSON config and fails if a configured key is absent/ambiguous.
-"""
+"""Build a narrowly scoped ATS Road Trip economy .scs from extracted game data."""
 from __future__ import annotations
 
 import argparse
@@ -13,9 +9,9 @@ import zipfile
 from pathlib import Path
 
 ASSIGNMENT = re.compile(
-    r"^(\\s*)([A-Za-z_][A-Za-z0-9_]*)\\s*:\\s*"
-    r"([-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?)"
-    r"(\\s*(?:#.*)?)$"
+    r"^(\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:\s*"
+    r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)"
+    r"(\s*(?:#.*)?)$"
 )
 
 
@@ -25,9 +21,8 @@ def patch_sii(source: str, overrides: dict[str, float]) -> tuple[str, dict[str, 
     found: dict[str, int] = {}
     changed: dict[str, tuple[float, float]] = {}
     output: list[str] = []
-
     for line in source.splitlines(keepends=True):
-        ending = "\\n" if line.endswith("\\n") else ""
+        ending = "\n" if line.endswith("\n") else ""
         body = line[:-1] if ending else line
         match = ASSIGNMENT.match(body)
         if not match:
@@ -79,11 +74,9 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=Path(__file__).parents[1] / "config/economy_overrides.json")
     parser.add_argument("--output", type=Path, default=Path("American_Dream_Road_Trip_Empire.scs"))
     args = parser.parse_args()
-
     overrides = load_config(args.config)
     if not overrides:
         raise SystemExit("No verified overrides configured yet; refusing to build an unchanged or misleading mod.")
-
     source = args.input.read_text(encoding="utf-8-sig")
     patched, changes = patch_sii(source, overrides)
     manifest = '''SiiNunit
@@ -101,7 +94,6 @@ mod_package : .ad_rte
     with zipfile.ZipFile(args.output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("manifest.sii", manifest)
         archive.writestr("def/car_economy_data.sii", patched)
-
     print(f"Built {args.output}")
     for key, (old, new) in changes.items():
         print(f"  {key}: {old:g} -> {new:g} (x{overrides[key]:g})")
