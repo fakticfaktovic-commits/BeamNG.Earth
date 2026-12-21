@@ -6,7 +6,8 @@ An ATS 1.62-focused project for a separate, endlessly progressing Road Trip care
 - Road Trip Car Mode only: Quick Jobs and Dispatch Market.
 - Passenger-car courier jobs only; no truck freight, trailers, or car-carrier jobs.
 - Infinite companion career levels with prestige titles every 100 levels.
-- +50% base payout tuning for Road Trip courier jobs.
+- +50% static base payout tuning for Road Trip courier jobs.
+- Level-based payout progression milestones from +0% at level 1 up to +200% extra at level 600 (companion estimate only; not injected into ATS).
 
 ## Economy mod
 - `templates/car_economy_data.sii` is cross-checked against the public ATS Economy Equalizer Road Trip template (GPL-3.0); attribution and license are in `templates/NOTICE.txt` and `templates/LICENSE-GPL-3.0.txt`.
@@ -14,7 +15,7 @@ An ATS 1.62-focused project for a separate, endlessly progressing Road Trip care
 - `tools/build_mod.py` applies only explicitly configured numeric fields and packages a Road Trip-only `.scs` archive. It uses the bundled template; no user files are needed.
 - The builder fails closed if a configured key is missing or duplicated.
 
-The +20% is a flat base compensation adjustment; native Courier Rating, delivery streaks, customer satisfaction and job-type bonuses remain intact. This is separate from the independent career companion.
+The in-game economy mod applies a fixed +50% to the four Road Trip courier payout fields; native Courier Rating, delivery streaks, customer satisfaction and job-type bonuses remain intact. The companion separately estimates an additional level bonus using interpolated milestones: level 1 +0%, 10 +20%, 25 +35%, 50 +50%, 75 +65%, 100 +80%, 200 +110%, 300 +140%, 400 +160%, 500 +180%, and 600+ +200%. Because ATS does not read the companion's `career.json`, this level bonus is displayed as an estimate only and does not change the actual in-game payout. The combined estimate compares the static +50% mod and the companion level bonus against the unmodified base.
 
 ## Build the mod
 From this directory:
@@ -46,7 +47,7 @@ python career.py week-close --weeks 1
 - Each driver can have a specialty: `balanced` (standard rates), `careful` (+8% revenue, +5% salary), `efficient` (−15% salary at standard revenue), or `express` (+15% revenue, +12% salary). Choose one when hiring with `--specialty`; existing saves default to `balanced`.
 - Example: `python career.py driver-hire --name "Morgan" --skill 3 --specialty careful`. Specialties affect only the offline company simulation.
 - Each branch generates 500 credits revenue and 250 credits operating costs per week. Each fleet vehicle, including the initial vehicle, costs 75 credits per week to maintain. Weekly reports separate active and idle drivers, driver wages, branch costs and fleet maintenance; an oversized fleet can therefore run at a loss until it has enough work. This is a simple companion economy simulation, not ATS activity.
-- Existing version 1–5 saves are upgraded to version 6. Existing drivers are retained; old records default to balanced specialty.
+- Existing version 1–5 saves are upgraded to version 6. Existing drivers are retained; old records default to balanced specialty. Level-based payout estimates are calculated from the saved career level and require no save migration.
 
 ## Tests
 ```bash
