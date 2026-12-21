@@ -1,15 +1,21 @@
-name: Road Trip Empire tests
+name: Road Trip Empire tests and build
 
 on:
   push:
     paths:
       - "ats-road-trip-economy/**"
+      - ".github/workflows/ats-road-trip-economy-tests.yml"
   pull_request:
     paths:
       - "ats-road-trip-economy/**"
+      - ".github/workflows/ats-road-trip-economy-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,3 +25,13 @@ jobs:
       - name: Run unit tests
         working-directory: ats-road-trip-economy
         run: python -m unittest discover -s tests -v
+      - name: Build ATS Road Trip mod
+        working-directory: ats-road-trip-economy
+        run: python tools/build_mod.py --output American_Dream_Road_Trip_Empire.scs
+      - name: Upload mod archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: American-Dream-Road-Trip-Empire
+          path: ats-road-trip-economy/American_Dream_Road_Trip_Empire.scs
+          if-no-files-found: error
+          retention-days: 30
