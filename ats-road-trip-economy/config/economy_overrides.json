@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "description": "Moderate +20% Road Trip passenger-car courier payouts. Does not alter truck freight.",
+  "description": "Increased +50% Road Trip passenger-car courier payouts. Does not alter truck freight.",
   "multipliers": {
-    "quick_job_revenue_fixed": 1.2,
-    "quick_job_revenue_coef_per_km": 1.2,
-    "dispatch_job_revenue_fixed": 1.2,
-    "dispatch_job_revenue_coef_per_km": 1.2
+    "quick_job_revenue_fixed": 1.5,
+    "quick_job_revenue_coef_per_km": 1.5,
+    "dispatch_job_revenue_fixed": 1.5,
+    "dispatch_job_revenue_coef_per_km": 1.5
   }
 }
