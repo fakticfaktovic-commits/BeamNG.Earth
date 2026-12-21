@@ -227,18 +227,36 @@ def close_business_week(data: dict, weeks: int = 1) -> dict:
 
 
 def payout_progression_bonus(level: int) -> float:
-    steps = max(0, level - 1)
-    return 0.20 * steps / (steps + 35.0)
+    """Extra level-based payout estimate, separate from the static +50% mod.
+
+    Values are interpolated between milestone levels and capped at +200%.
+    This is a companion estimate; ATS itself does not read career.json.
+    """
+    if level < 1:
+        raise ValueError("Career level must be at least 1.")
+    milestones = (
+        (1, 0.00), (10, 0.20), (25, 0.35), (50, 0.50),
+        (75, 0.65), (100, 0.80), (200, 1.10), (300, 1.40),
+        (400, 1.60), (500, 1.80), (600, 2.00),
+    )
+    for (low_level, low_bonus), (high_level, high_bonus) in zip(milestones, milestones[1:]):
+        if level <= high_level:
+            progress = (level - low_level) / (high_level - low_level)
+            return low_bonus + progress * (high_bonus - low_bonus)
+    return milestones[-1][1]
 
 
 def status(data: dict) -> None:
     need = xp_to_next(data["level"])
     pct = 100 * data["xp"] / need
     bonus = payout_progression_bonus(data["level"]) * 100
+    total_bonus = (1.50 * (1 + bonus / 100) - 1) * 100
     print(f"{data['company_name']} — Level {data['level']}")
     print(f"Rank: {title_for(data['level'])}")
     print(f"XP: {data['xp']} / {need} ({pct:.1f}%)")
-    print(f"Career payout bonus target: +{bonus:.1f}% (companion estimate only)")
+    print(f"Level bonus estimate: +{bonus:.1f}% on top of the static +50% mod")
+    print(f"Combined payout estimate: +{total_bonus:.1f}% vs. unmodified base")
+    print("Note: level scaling is companion-only; ATS in-game payouts remain at the static mod rate.")
     print(f"Deliveries: {data['deliveries']} | Miles: {data['earned_miles']}")
     print(f"Perfect streak: {data['perfect_streak']} (best {data['best_streak']})")
     print(f"Dispatch jobs: {data['dispatch_jobs']}")
