@@ -71,7 +71,9 @@ def delivery_xp(miles: float, stars: int, dispatch: bool, damaged: bool) -> int:
 
 def payout_progression_bonus(level: int) -> float:
     """Soft-capped bonus: approaches +20%, never grows without bound."""
-    return 0.20 * (1.0 - 2.718281828 ** (-max(0, level - 1) / 35.0))
+    steps = max(0, level - 1)
+    # Rational soft cap stays strictly below 20% at every finite level.
+    return 0.20 * steps / (steps + 35.0)
 
 
 def status(data: dict) -> None:
