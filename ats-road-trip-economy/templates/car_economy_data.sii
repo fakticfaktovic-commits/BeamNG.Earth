@@ -22,9 +22,9 @@ car_economy_data : car.economy
     courier_tier_rating[]: 4.6
 
     courier_tier_reward_bonus[]: 0
-    courier_tier_reward_bonus[]: 0.1
     courier_tier_reward_bonus[]: 0.2
-    courier_tier_reward_bonus[]: 0.3
+    courier_tier_reward_bonus[]: 0.4
+    courier_tier_reward_bonus[]: 0.6
 
     courier_tier_max_distance[]: 450
     courier_tier_max_distance[]: 630
