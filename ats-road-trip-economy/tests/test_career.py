@@ -25,11 +25,20 @@ class CareerTests(unittest.TestCase):
         self.assertLess(career.delivery_xp(120, 5, False, True),
                         career.delivery_xp(120, 5, False, False))
 
-    def test_payout_bonus_is_soft_capped(self):
+    def test_payout_bonus_interpolates_between_level_milestones(self):
         self.assertEqual(career.payout_progression_bonus(1), 0)
-        high = career.payout_progression_bonus(100000)
-        self.assertLess(high, 0.20)
-        self.assertGreater(high, 0.199)
+        self.assertAlmostEqual(career.payout_progression_bonus(10), 0.20)
+        self.assertAlmostEqual(career.payout_progression_bonus(25), 0.35)
+        self.assertAlmostEqual(career.payout_progression_bonus(50), 0.50)
+        self.assertAlmostEqual(career.payout_progression_bonus(100), 0.80)
+        self.assertAlmostEqual(career.payout_progression_bonus(200), 1.10)
+        self.assertAlmostEqual(career.payout_progression_bonus(300), 1.40)
+
+    def test_payout_bonus_caps_at_two_hundred_percent(self):
+        self.assertAlmostEqual(career.payout_progression_bonus(600), 2.00)
+        self.assertAlmostEqual(career.payout_progression_bonus(100000), 2.00)
+        with self.assertRaises(ValueError):
+            career.payout_progression_bonus(0)
 
     def test_business_income_rewards_distance_quality_and_dispatch(self):
         short = career.business_income(40, 3, False, False)
