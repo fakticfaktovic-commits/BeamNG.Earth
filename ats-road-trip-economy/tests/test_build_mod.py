@@ -10,7 +10,7 @@ SPEC.loader.exec_module(builder)
 
 class BuildModTests(unittest.TestCase):
     def test_only_explicit_key_is_changed_and_comment_is_kept(self):
-        source = "SiiNunit {\\n car_quick_job_reward: 100 # base\\n truck_reward: 500\\n}\\n"
+        source = "SiiNunit {\n car_quick_job_reward: 100 # base\n truck_reward: 500\n}\n"
         result, changes = builder.patch_sii(source, {"car_quick_job_reward": 1.25})
         self.assertIn("car_quick_job_reward: 125 # base", result)
         self.assertIn("truck_reward: 500", result)
@@ -21,7 +21,7 @@ class BuildModTests(unittest.TestCase):
             builder.patch_sii("SiiNunit { }", {"not_a_real_key": 1.2})
 
     def test_duplicate_key_fails_closed(self):
-        source = "SiiNunit {\\n rate: 1\\n rate: 2\\n}"
+        source = "SiiNunit {\n rate: 1\n rate: 2\n}"
         with self.assertRaisesRegex(ValueError, "more than once"):
             builder.patch_sii(source, {"rate": 1.2})
 
