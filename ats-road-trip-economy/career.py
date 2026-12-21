@@ -172,12 +172,14 @@ def driver_weekly_salary(skill: int, specialty: str = "balanced") -> int:
     return round((300 + 100 * skill) * SPECIALTIES[specialty]["salary"])
 
 
-def hire_driver(data: dict, name: str, skill: int = 1) -> int:
+def hire_driver(data: dict, name: str, skill: int = 1, specialty: str = "balanced") -> int:
     name = " ".join(name.split())
     if not name or len(name) > 40:
         raise ValueError("Driver name must contain 1–40 characters.")
     if skill not in range(1, 6):
         raise ValueError("Driver skill must be between 1 and 5.")
+    if specialty not in SPECIALTIES:
+        raise ValueError("Unknown driver specialty.")
     if any(d["name"].casefold() == name.casefold() for d in data["drivers"]):
         raise ValueError("A driver with that name is already hired.")
     cost = driver_hire_cost(len(data["drivers"])) + 1000 * (skill - 1)
@@ -185,7 +187,7 @@ def hire_driver(data: dict, name: str, skill: int = 1) -> int:
         raise ValueError(f"Not enough business funds: need {cost}, have {data['business_funds']}.")
     data["business_funds"] -= cost
     data["drivers"].append({"name": name, "skill": skill, "experience_weeks": 0,
-                            "specialty": "balanced"})
+                            "specialty": specialty})
     return cost
 
 
@@ -194,8 +196,10 @@ def close_business_week(data: dict, weeks: int = 1) -> dict:
         raise ValueError("Weeks must be between 1 and 520.")
     driver_revenue = driver_wages = 0
     promotions = []
+    active_driver_count = min(len(data["drivers"]), data.get("fleet_vehicles", 1))
+    active_drivers = data["drivers"][:active_driver_count]
     for _ in range(weeks):
-        for driver in data["drivers"]:
+        for driver in active_drivers:
             skill = driver.get("skill", 1)
             specialty = driver.get("specialty", "balanced")
             driver_revenue += driver_weekly_revenue(skill, specialty)
@@ -217,7 +221,9 @@ def close_business_week(data: dict, weeks: int = 1) -> dict:
     return {"weeks": weeks, "revenue": revenue, "expenses": expenses, "net": net,
             "driver_revenue": driver_revenue, "driver_wages": driver_wages,
             "branch_revenue": branch_revenue, "branch_costs": branch_costs,
-            "fleet_maintenance": fleet_maintenance, "promotions": promotions}
+            "fleet_maintenance": fleet_maintenance, "active_drivers": active_driver_count,
+            "idle_drivers": len(data["drivers"]) - active_driver_count,
+            "promotions": promotions}
 
 
 def payout_progression_bonus(level: int) -> float:
@@ -291,8 +297,7 @@ def main() -> None:
             cost = open_branch(data, args.name, args.region)
             message = f"Opened branch {args.name} in {args.region} for {cost} credits."
         elif args.command == "driver-hire":
-            cost = hire_driver(data, args.name, args.skill)
-            data["drivers"][-1]["specialty"] = args.specialty
+            cost = hire_driver(data, args.name, args.skill, args.specialty)
             message = (f"Hired {args.name} (skill {args.skill}/5, "
                        f"{args.specialty}) for {cost} credits.")
         elif args.command == "week-close":
