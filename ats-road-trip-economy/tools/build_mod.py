@@ -70,7 +70,7 @@ def load_config(path: Path) -> dict[str, float]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build American Dream: Road Trip Empire .scs")
-    parser.add_argument("--input", required=True, type=Path, help="Extracted ATS 1.62 def/car_economy_data.sii")
+    parser.add_argument("--input", type=Path, default=Path(__file__).parents[1] / "templates/car_economy_data.sii", help="Optional extracted ATS 1.62 car_economy_data.sii; bundled schema template is used by default")
     parser.add_argument("--config", type=Path, default=Path(__file__).parents[1] / "config/economy_overrides.json")
     parser.add_argument("--output", type=Path, default=Path("American_Dream_Road_Trip_Empire.scs"))
     args = parser.parse_args()
