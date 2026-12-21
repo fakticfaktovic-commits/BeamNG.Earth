@@ -2,10 +2,10 @@ SiiNunit
 {
 car_economy_data : car.economy
 {
-    quick_job_revenue_fixed: 168
-    quick_job_revenue_coef_per_km: 2.4
-    dispatch_job_revenue_fixed: 168
-    dispatch_job_revenue_coef_per_km: 2.88
+    quick_job_revenue_fixed: 140
+    quick_job_revenue_coef_per_km: 2.0
+    dispatch_job_revenue_fixed: 140
+    dispatch_job_revenue_coef_per_km: 2.4
 
     reward_bonus_valuable: 0.15
     reward_bonus_fragile: 0.15
