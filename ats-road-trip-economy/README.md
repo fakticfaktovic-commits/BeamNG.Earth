@@ -6,11 +6,11 @@ An ATS 1.62-focused project for a separate, endlessly progressing Road Trip care
 - Road Trip Car Mode only: Quick Jobs and Dispatch Market.
 - Passenger-car courier jobs only; no truck freight, trailers, or car-carrier jobs.
 - Infinite companion career levels with prestige titles every 100 levels.
-- Moderate +20% base payout tuning for Road Trip courier jobs.
+- +50% base payout tuning for Road Trip courier jobs.
 
 ## Economy mod
 - `templates/car_economy_data.sii` is cross-checked against the public ATS Economy Equalizer Road Trip template (GPL-3.0); attribution and license are in `templates/NOTICE.txt` and `templates/LICENSE-GPL-3.0.txt`.
-- `config/economy_overrides.json` raises only the four Road Trip Quick Job and Dispatch payout fields by 20%.
+- `config/economy_overrides.json` raises only the four Road Trip Quick Job and Dispatch payout fields by 50%.
 - `tools/build_mod.py` applies only explicitly configured numeric fields and packages a Road Trip-only `.scs` archive. It uses the bundled template; no user files are needed.
 - The builder fails closed if a configured key is missing or duplicated.
 
