@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 
 SAVE = Path(__file__).with_name("career.json")
-VERSION = 5
+VERSION = 6
 
 
 def xp_to_next(level: int) -> int:
@@ -52,7 +52,10 @@ def load() -> dict:
                      "drivers": [], "weeks_operated": 0})
     data["drivers"] = [
         {"name": d["name"], "skill": max(1, min(5, int(d.get("skill", 1)))),
-         "experience_weeks": max(0, int(d.get("experience_weeks", 0)))}
+         "experience_weeks": max(0, int(d.get("experience_weeks", 0))),
+         "specialty": d.get("specialty", "balanced")
+         if d.get("specialty", "balanced") in ("balanced", "careful", "efficient", "express")
+         else "balanced"}
         for d in data.get("drivers", [])
     ]
     data["version"] = VERSION
@@ -145,16 +148,28 @@ def driver_hire_cost(driver_count: int) -> int:
     return 5000 + 2500 * driver_count
 
 
-def driver_weekly_revenue(skill: int) -> int:
-    if skill not in range(1, 6):
-        raise ValueError("Driver skill must be between 1 and 5.")
-    return 700 + 150 * skill
+SPECIALTIES = {
+    "balanced": {"revenue": 1.00, "salary": 1.00},
+    "careful": {"revenue": 1.08, "salary": 1.05},
+    "efficient": {"revenue": 1.00, "salary": 0.85},
+    "express": {"revenue": 1.15, "salary": 1.12},
+}
 
 
-def driver_weekly_salary(skill: int) -> int:
+def driver_weekly_revenue(skill: int, specialty: str = "balanced") -> int:
     if skill not in range(1, 6):
         raise ValueError("Driver skill must be between 1 and 5.")
-    return 300 + 100 * skill
+    if specialty not in SPECIALTIES:
+        raise ValueError("Unknown driver specialty.")
+    return round((700 + 150 * skill) * SPECIALTIES[specialty]["revenue"])
+
+
+def driver_weekly_salary(skill: int, specialty: str = "balanced") -> int:
+    if skill not in range(1, 6):
+        raise ValueError("Driver skill must be between 1 and 5.")
+    if specialty not in SPECIALTIES:
+        raise ValueError("Unknown driver specialty.")
+    return round((300 + 100 * skill) * SPECIALTIES[specialty]["salary"])
 
 
 def hire_driver(data: dict, name: str, skill: int = 1) -> int:
@@ -169,7 +184,8 @@ def hire_driver(data: dict, name: str, skill: int = 1) -> int:
     if data["business_funds"] < cost:
         raise ValueError(f"Not enough business funds: need {cost}, have {data['business_funds']}.")
     data["business_funds"] -= cost
-    data["drivers"].append({"name": name, "skill": skill, "experience_weeks": 0})
+    data["drivers"].append({"name": name, "skill": skill, "experience_weeks": 0,
+                            "specialty": "balanced"})
     return cost
 
 
@@ -181,8 +197,9 @@ def close_business_week(data: dict, weeks: int = 1) -> dict:
     for _ in range(weeks):
         for driver in data["drivers"]:
             skill = driver.get("skill", 1)
-            driver_revenue += driver_weekly_revenue(skill)
-            driver_wages += driver_weekly_salary(skill)
+            specialty = driver.get("specialty", "balanced")
+            driver_revenue += driver_weekly_revenue(skill, specialty)
+            driver_wages += driver_weekly_salary(skill, specialty)
             if skill < 5:
                 driver["experience_weeks"] = driver.get("experience_weeks", 0) + 1
                 if driver["experience_weeks"] >= 10:
@@ -228,8 +245,9 @@ def status(data: dict) -> None:
         experience = driver.get("experience_weeks", 0)
         progress = f" | Promotion in {10 - experience} week(s)" if skill < 5 else " | Max skill"
         print(f"  Driver: {driver['name']} | Skill {skill}/5 | "
-              f"Weekly salary {driver_weekly_salary(skill)} | "
-              f"Weekly revenue {driver_weekly_revenue(skill)}{progress}")
+              f"Specialty {driver.get('specialty', 'balanced')} | "
+              f"Weekly salary {driver_weekly_salary(skill, driver.get('specialty', 'balanced'))} | "
+              f"Weekly revenue {driver_weekly_revenue(skill, driver.get('specialty', 'balanced'))}{progress}")
 
 
 def main() -> None:
@@ -252,6 +270,8 @@ def main() -> None:
     driver.add_argument("--name", required=True)
     driver.add_argument("--skill", type=int, choices=range(1, 6), default=1,
                         help="Driver skill from 1 (rookie) to 5 (expert)")
+    driver.add_argument("--specialty", choices=tuple(SPECIALTIES), default="balanced",
+                        help="Driver specialty: balanced, careful, efficient or express")
     week = sub.add_parser("week-close")
     week.add_argument("--weeks", type=int, default=1)
     args = parser.parse_args()
@@ -271,7 +291,9 @@ def main() -> None:
             message = f"Opened branch {args.name} in {args.region} for {cost} credits."
         elif args.command == "driver-hire":
             cost = hire_driver(data, args.name, args.skill)
-            message = f"Hired {args.name} (skill {args.skill}/5) for {cost} credits."
+            data["drivers"][-1]["specialty"] = args.specialty
+            message = (f"Hired {args.name} (skill {args.skill}/5, "
+                       f"{args.specialty}) for {cost} credits.")
         elif args.command == "week-close":
             report = close_business_week(data, args.weeks)
             message = (f"Closed {report['weeks']} week(s): revenue {report['revenue']}, "
