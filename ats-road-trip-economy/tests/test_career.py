@@ -72,18 +72,36 @@ class CareerTests(unittest.TestCase):
         data = career.new_career()
         data["business_funds"] = 5000
         self.assertEqual(career.hire_driver(data, "Alex"), 5000)
+        self.assertEqual(data["drivers"][0], {"name": "Alex", "skill": 1})
         self.assertEqual(len(data["drivers"]), 1)
         with self.assertRaises(ValueError):
             career.hire_driver(data, " alex ")
         self.assertEqual(career.driver_hire_cost(1), 7500)
 
+    def test_driver_skill_changes_salary_revenue_and_hiring_cost(self):
+        self.assertEqual(career.driver_weekly_revenue(1), 850)
+        self.assertEqual(career.driver_weekly_revenue(5), 1450)
+        self.assertEqual(career.driver_weekly_salary(1), 400)
+        self.assertEqual(career.driver_weekly_salary(5), 800)
+        data = career.new_career()
+        data["business_funds"] = 10000
+        self.assertEqual(career.hire_driver(data, "Expert", 5), 9000)
+        self.assertEqual(data["drivers"], [{"name": "Expert", "skill": 5}])
+        for invalid in (0, 6):
+            with self.assertRaises(ValueError):
+                career.hire_driver(data, "Invalid", invalid)
+            with self.assertRaises(ValueError):
+                career.driver_weekly_salary(invalid)
+
     def test_weekly_company_finances(self):
         data = career.new_career()
-        data["drivers"] = [{"name": "Alex"}, {"name": "Sam"}]
+        data["drivers"] = [{"name": "Alex", "skill": 1}, {"name": "Sam", "skill": 3}]
         data["branches"] = [{"name": "Hub", "region": "North"}]
         report = career.close_business_week(data, 2)
-        self.assertEqual(report, {"weeks": 2, "revenue": 4800,
-                                  "expenses": 2300, "net": 2500})
+        self.assertEqual(report, {"weeks": 2, "revenue": 5100,
+                                  "expenses": 2050, "net": 3050,
+                                  "driver_revenue": 4000, "driver_wages": 1400,
+                                  "branch_revenue": 1000, "branch_costs": 500})
         self.assertEqual(data["business_funds"], 2500)
         self.assertEqual(data["weeks_operated"], 2)
         with self.assertRaises(ValueError):
