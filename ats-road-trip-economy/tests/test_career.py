@@ -87,7 +87,8 @@ class CareerTests(unittest.TestCase):
         data = career.new_career()
         data["business_funds"] = 10000
         self.assertEqual(career.hire_driver(data, "Expert", 5), 9000)
-        self.assertEqual(data["drivers"], [{"name": "Expert", "skill": 5, "experience_weeks": 0}])
+        self.assertEqual(data["drivers"], [{"name": "Expert", "skill": 5, "experience_weeks": 0,
+                                            "specialty": "balanced"}])
         for invalid in (0, 6):
             with self.assertRaises(ValueError):
                 career.hire_driver(data, "Invalid", invalid)
@@ -139,11 +140,20 @@ class CareerTests(unittest.TestCase):
                                   "expenses": 2500, "net": 2500,
                                   "driver_revenue": 4000, "driver_wages": 2000,
                                   "branch_revenue": 1000, "branch_costs": 500,
-                                  "promotions": []})
-        self.assertEqual(data["business_funds"], 2500)
+                                  "fleet_maintenance": 150, "promotions": []})
+        self.assertEqual(data["business_funds"], 2350)
         self.assertEqual(data["weeks_operated"], 2)
         with self.assertRaises(ValueError):
             career.close_business_week(data, 0)
+
+    def test_fleet_maintenance_scales_with_vehicle_count_and_weeks(self):
+        data = career.new_career()
+        data["fleet_vehicles"] = 4
+        report = career.close_business_week(data, 3)
+        self.assertEqual(report["fleet_maintenance"], 900)
+        self.assertEqual(report["expenses"], 900)
+        self.assertEqual(report["net"], -900)
+        self.assertEqual(data["business_funds"], -900)
 
     def test_negative_or_nonfinite_distance_is_rejected(self):
         for distance in (-1, float("inf"), float("nan")):
